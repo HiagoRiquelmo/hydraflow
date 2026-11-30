@@ -70,6 +70,38 @@ class Explore {
     return true;
   }
 
+  /**
+   * Dados do app sem nenhum registro do Descobrir (primeira abertura, ou %APPDATA%\Hydraflow apagado numa reinstalação)
+   * mas Documentos\Hydraflow\Effects ainda com efeitos baixados antes: sem o registro, essas cópias apareciam em "Todos"
+   * como se viessem com o app. As idênticas a um efeito do pacote de extras voltam para o Descobrir (o original está
+   * no pacote, nada se perde); efeitos próprios ou alterados ficam. Roda uma vez: depois o registro existe.
+   */
+  releaseLeftoverExtras(userDir) {
+    if (fs.existsSync(this.installedFile)) return [];
+    const removed = [];
+    if (this.bundledIndex && fs.existsSync(this.bundledIndex) && fs.existsSync(userDir)) {
+      const base = path.dirname(this.bundledIndex);
+      const read = f => { try { return fs.readFileSync(f); } catch { return null; } };
+      const bundled = [];
+      for (const e of JSON.parse(fs.readFileSync(this.bundledIndex, 'utf8')).effects || []) {
+        const html = e.file ? read(path.join(base, e.file)) : null;
+        if (html) bundled.push({ html, image: e.image ? read(path.join(base, e.image)) : null });
+      }
+      for (const name of fs.readdirSync(userDir).filter(f => /\.html?$/i.test(f))) {
+        const file = path.join(userDir, name);
+        const html = read(file);
+        const match = html && bundled.find(b => b.html.equals(html));
+        if (!match) continue;
+        const img = findImage(file);
+        fs.rmSync(file, { force: true });
+        if (img && match.image && read(img)?.equals(match.image)) fs.rmSync(img, { force: true });
+        removed.push(file);
+      }
+    }
+    this.saveInstalled({});
+    return removed;
+  }
+
   installed() {
     if (!fs.existsSync(this.installedFile)) return {};
     try { return JSON.parse(fs.readFileSync(this.installedFile, 'utf8')); }

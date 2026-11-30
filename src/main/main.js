@@ -648,6 +648,11 @@ app.whenReady().then(async () => {
   cooler = new CoolerLcd({ onState: s => toRenderer('cooler:state', s), brightness: store.get('cooler.brightness') });
   ram = new RamSupport({ app, net, dataDir: DATA, t, onStatus: s => toRenderer('ram:status', s) });
   explore = new Explore({ net, dataDir: DATA, bundledDir: path.join(ROOT, 'efeitos-extras'), t });
+  // reinstalação com os dados do app apagados: efeitos do Descobrir que sobraram em Documentos voltam para o Descobrir
+  try {
+    const gone = explore.releaseLeftoverExtras(USER.effects);
+    if (gone.length) console.log(`Efeitos de uma instalação anterior devolvidos ao Descobrir: ${gone.map(f => path.basename(f)).join(', ')}`);
+  } catch (e) { console.error('Efeitos de uma instalação anterior:', e.message); }
   migrations.wledIds({ store });
   buildCatalog();
   registerIpc();
