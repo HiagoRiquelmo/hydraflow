@@ -8,7 +8,7 @@
 
 Efeitos animados · LEDs que copiam a tela · LEDs que seguem a música · papel de parede animado · imagem na tela do watercooler
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.0-6f5bff)](../../releases/latest)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.1-6f5bff)](../../releases/latest)
 [![Plataforma](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F)](https://www.electronjs.org/)
 [![Idiomas](https://img.shields.io/badge/PT--BR%20%7C%20EN%20%7C%20ES-3%20idiomas-34d399)](#idioma)
@@ -60,7 +60,7 @@ cadastro. Nada é coletado nem enviado — só acessa a internet quando você ma
 
 ## Baixar e instalar
 
-1. Baixe o **[Hydraflow-Setup-2.0.0.exe](../../releases/latest)** na página de Releases.
+1. Baixe o **[Hydraflow-Setup-2.0.1.exe](../../releases/latest)** na página de Releases.
 2. Rode o instalador (dá para escolher a pasta, cria atalho na área de trabalho e no menu Iniciar).
 3. Feche **SignalRGB, iCUE, Armoury Crate, ZEUS CAST e OpenRGB** antes de abrir: dois programas mandando no mesmo
    dispositivo causam piscadas e cores erradas.

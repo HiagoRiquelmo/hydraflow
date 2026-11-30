@@ -191,14 +191,17 @@ function __fxBoot(cfg) {
   realSetTimeout(tick, 0);
 }
 
-window.addEventListener('message', function (e) {
+// Só sai da fila ao receber o 'load': com { once: true }, um 'tick' do ritmo chegando antes (efeito trocado com
+// dispositivos ligados, ex.: ao desligar o Ambiente da Tela) consumia o ouvinte e o efeito nunca carregava (LEDs pretos).
+window.addEventListener('message', function onLoad(e) {
   var d = e.data || {};
   if (d.__fx !== 'load') return;
+  window.removeEventListener('message', onLoad);
   var boot = '<scr' + 'ipt>(' + __fxBoot.toString() + ')(' + JSON.stringify(d.cfg).replace(/</g, '\\u003c') + ');</scr' + 'ipt>';
   document.open();
   document.write('<!doctype html><html><head><meta charset="utf-8"><style>html,body{overflow:hidden!important;margin:0}canvas{display:block}::-webkit-scrollbar{display:none}</style>' + boot + '</head>' + d.html + '</html>');
   document.close();
-}, { once: true });
+});
 
 window.parent.postMessage({ __fx: 'ready' }, '*');
 </script>
