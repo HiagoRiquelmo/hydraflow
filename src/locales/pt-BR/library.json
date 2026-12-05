@@ -7,12 +7,24 @@
   "kind.video": "Vídeo",
   "kind.animated": "Imagem animada",
   "kind.image": "Imagem",
-  "storage": { "one": "{n} arquivo · {size}", "other": "{n} arquivos · {size}" },
+  "storage": {
+    "one": "{n} arquivo · {size}",
+    "other": "{n} arquivos · {size}"
+  },
   "storageHint": "Espaço ocupado pela biblioteca do Hydraflow. Os arquivos são cópias: apagar ou mover o original não afeta o app.",
   "openFolder": "Abrir a pasta da biblioteca",
-  "added": { "one": "{n} arquivo adicionado à biblioteca", "other": "{n} arquivos adicionados à biblioteca" },
-  "duplicates": { "one": "{n} já estava na biblioteca", "other": "{n} já estavam na biblioteca" },
-  "skipped": { "one": "{n} não pôde ser adicionado (formato não suportado ou arquivo ilegível)", "other": "{n} não puderam ser adicionados (formato não suportado ou arquivo ilegível)" },
+  "added": {
+    "one": "{n} arquivo adicionado à biblioteca",
+    "other": "{n} arquivos adicionados à biblioteca"
+  },
+  "duplicates": {
+    "one": "{n} já estava na biblioteca",
+    "other": "{n} já estavam na biblioteca"
+  },
+  "skipped": {
+    "one": "{n} não pôde ser adicionado (formato não suportado ou arquivo ilegível)",
+    "other": "{n} não puderam ser adicionados (formato não suportado ou arquivo ilegível)"
+  },
   "importing": "Adicionando à biblioteca…",
   "removeTitle": "Excluir da biblioteca",
   "removeText": "Excluir \"{name}\" da biblioteca do Hydraflow? A cópia guardada no app é apagada (o arquivo original, se ainda existir, não é tocado).",
@@ -34,5 +46,9 @@
   "addFromPc": "Adicionar do PC",
   "pickTitle": "Escolher da biblioteca",
   "pickHint": "Imagens e GIFs da biblioteca do Hydraflow. Você também pode arrastar arquivos para cá.",
-  "pickEmpty": "Nenhuma imagem na biblioteca ainda. Use \"Adicionar do PC\" ou arraste arquivos para cá."
+  "pickEmpty": "Nenhuma imagem na biblioteca ainda. Use \"Adicionar do PC\" ou arraste arquivos para cá.",
+  "moveToCooler": "Mover para o Watercooler",
+  "movedToCooler": "Movido para a aba Watercooler",
+  "moveToWallpaper": "Mover para o Papel de Parede",
+  "movedToWallpaper": "Movido para a aba Papel de Parede"
 }

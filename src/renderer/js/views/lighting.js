@@ -204,10 +204,22 @@ export function renderLighting(root, opts = {}) {
     } else renderEffectBelow.drawConsole = null;
   }
 
+  // Ações rápidas acima do Brilho (2.1): "Gravar no hardware" à esquerda e "Salvar preset" à direita, só os botões
+  // (a explicação de cada um aparece ao passar o mouse). Sem efeito tocando, os dois ficam desativados.
+  async function savePresetFlow(fx) {
+    const name = await prompt(t('lighting.savePreset'), { label: t('lighting.presetName'), placeholder: t('lighting.presetPlaceholder'), validate: requiredName });
+    if (name) { pb.savePreset(fx, name); toast(t('lighting.presetSaved')); renderEffectSide(); }
+  }
+  function quickActions(fx) {
+    return h('div', { class: 'lt-actions' },
+      h('button', { class: 'btn sm', title: t('hwsave.buttonHint'), disabled: !fx, onclick: hardwareSaveDialog }, ico('download'), t('hwsave.storeButton')),
+      h('button', { class: 'btn sm', title: t('lighting.presetsHint'), disabled: !fx, onclick: () => fx && savePresetFlow(fx) }, ico('plus'), t('lighting.savePreset')));
+  }
+
   function renderEffectSide() {
     side.innerHTML = '';
-    side.append(brightnessPanel());
     const fx = pb.activeEffect();
+    side.append(quickActions(fx), brightnessPanel());
     if (fx) {
       const params = pb.paramsFor(fx);
       const paramsPanel = h('div', { class: 'panel' }, h('h3', {}, t('lighting.effectSettings')));
@@ -228,10 +240,6 @@ export function renderLighting(root, opts = {}) {
       presetSel.onchange = () => { if (presetSel.value) { pb.applyPreset(fx, presetSel.value); toast(t('lighting.presetApplied', { name: presetSel.value })); } };
       const presetPanel = h('div', { class: 'panel col' }, h('h3', {}, t('lighting.presets')),
         h('div', { class: 'row' }, presetSel,
-          h('button', { class: 'btn sm', title: t('lighting.savePresetHint'), onclick: async () => {
-            const name = await prompt(t('lighting.savePreset'), { label: t('lighting.presetName'), placeholder: t('lighting.presetPlaceholder'), validate: requiredName });
-            if (name) { pb.savePreset(fx, name); toast(t('lighting.presetSaved')); renderEffectSide(); }
-          } }, t('common.save')),
           moreButton(() => [
             { label: presetSel.value ? t('lighting.deleteNamed', { name: presetSel.value }) : t('lighting.deletePresetPick'), disabled: !presetSel.value, action: async () => {
               const n = presetSel.value;
@@ -239,11 +247,7 @@ export function renderLighting(root, opts = {}) {
             } },
             { label: t('lighting.resetDefaults'), action: async () => { if (await confirmDialog(t('lighting.resetTitle'), t('lighting.resetText'))) pb.resetEffectParams(fx); } }])),
         h('div', { class: 'dim' }, t('lighting.presetsHint')));
-      // gravar na memória do próprio hardware (continua com o app fechado), onde o dispositivo suporta
-      const savePanel = h('div', { class: 'panel col' }, h('h3', {}, t('hwsave.panelTitle')),
-        h('button', { class: 'btn', title: t('hwsave.buttonHint'), onclick: hardwareSaveDialog }, ico('download'), t('hwsave.button')),
-        h('div', { class: 'dim' }, t('hwsave.buttonHint')));
-      side.append(paramsPanel, presetPanel, savePanel);
+      side.append(paramsPanel, presetPanel);
     }
 
     const tm = app.store.timer;

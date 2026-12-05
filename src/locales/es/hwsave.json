@@ -19,5 +19,6 @@
   "failed": "{name}: {error}",
   "pickOne": "Elige al menos un dispositivo",
   "warning": "Guardar reemplaza lo que había en el dispositivo. En la placa ASUS, \"Al cerrar la aplicación\" pasa a ser \"Guardado en el dispositivo\".",
-  "panelTitle": "Guardar en el dispositivo"
+  "panelTitle": "Guardar en el dispositivo",
+  "storeButton": "Guardar en el hardware"
 }

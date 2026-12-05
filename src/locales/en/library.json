@@ -7,12 +7,24 @@
   "kind.video": "Video",
   "kind.animated": "Animated image",
   "kind.image": "Image",
-  "storage": { "one": "{n} file · {size}", "other": "{n} files · {size}" },
+  "storage": {
+    "one": "{n} file · {size}",
+    "other": "{n} files · {size}"
+  },
   "storageHint": "Space used by the Hydraflow library. Files are copies: deleting or moving the original doesn't affect the app.",
   "openFolder": "Open the library folder",
-  "added": { "one": "{n} file added to the library", "other": "{n} files added to the library" },
-  "duplicates": { "one": "{n} was already in the library", "other": "{n} were already in the library" },
-  "skipped": { "one": "{n} couldn't be added (unsupported format or unreadable file)", "other": "{n} couldn't be added (unsupported format or unreadable file)" },
+  "added": {
+    "one": "{n} file added to the library",
+    "other": "{n} files added to the library"
+  },
+  "duplicates": {
+    "one": "{n} was already in the library",
+    "other": "{n} were already in the library"
+  },
+  "skipped": {
+    "one": "{n} couldn't be added (unsupported format or unreadable file)",
+    "other": "{n} couldn't be added (unsupported format or unreadable file)"
+  },
   "importing": "Adding to the library…",
   "removeTitle": "Delete from library",
   "removeText": "Delete \"{name}\" from the Hydraflow library? The copy stored in the app is deleted (the original file, if it still exists, isn't touched).",
@@ -34,5 +46,9 @@
   "addFromPc": "Add from PC",
   "pickTitle": "Choose from library",
   "pickHint": "Images and GIFs from the Hydraflow library. You can also drag files here.",
-  "pickEmpty": "No images in the library yet. Use \"Add from PC\" or drag files here."
+  "pickEmpty": "No images in the library yet. Use \"Add from PC\" or drag files here.",
+  "moveToCooler": "Move to Liquid Cooler",
+  "movedToCooler": "Moved to the Liquid Cooler tab",
+  "moveToWallpaper": "Move to Wallpaper",
+  "movedToWallpaper": "Moved to the Wallpaper tab"
 }

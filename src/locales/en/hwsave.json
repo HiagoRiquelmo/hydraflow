@@ -19,5 +19,6 @@
   "failed": "{name}: {error}",
   "pickOne": "Choose at least one device",
   "warning": "Saving replaces what was stored on the device. For the ASUS board, \"When the app closes\" becomes \"Saved on device\".",
-  "panelTitle": "Save to device"
+  "panelTitle": "Save to device",
+  "storeButton": "Store in hardware"
 }

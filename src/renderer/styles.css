@@ -997,3 +997,24 @@ h1, h2, h3, .wordmark, .page-head h1, .lt-head h1, .modal h2, .lib-title, .dev-n
 .lt-library .lib-title-row { flex-direction: column; align-items: flex-start; gap: 8px; }
 .lt-library .lib-title { font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
 .lt-library .lib-title-row .btn, .lt-library .lib-title-row .lib-owned { align-self: flex-start; }
+/* ===== 2.1: dica ao passar o mouse (universal), ações rápidas da Iluminação, aba Liquid Cooler ===== */
+.hf-tip { position: fixed; z-index: 3000; left: 0; top: 0; max-width: 300px; padding: 7px 11px; border-radius: 10px;
+  background: #10141Bf2; color: var(--text2); border: 1px solid var(--line2); box-shadow: 0 10px 28px #000a;
+  font-size: 12px; line-height: 1.45; font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none;
+  opacity: 0; transform: translateY(3px); transition: opacity .12s var(--ease-out, ease-out), transform .12s var(--ease-out, ease-out); }
+.hf-tip.below { transform: translateY(-3px); }
+.hf-tip.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .hf-tip { transition: none; } }
+
+.lt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lt-actions .btn { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.cooler-bar { align-items: center; gap: 10px 22px; }
+.cooler-bar .param { min-width: 0; display: flex; align-items: center; gap: 14px; }
+.cooler-bar .param .ctl, .cooler-bar .param > div:last-child { min-width: 200px; }
+.cooler-conn { border: 0; cursor: pointer; padding: 4px 11px; font-family: inherit; }
+.cooler-conn .gl { width: 13px; height: 13px; }
+.cooler-conn:hover { filter: brightness(1.25); }
+.cooler-conn:disabled { cursor: default; filter: none; }
+.cooler-grid { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.cooler-lib .lib-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }

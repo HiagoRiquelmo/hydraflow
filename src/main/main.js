@@ -202,7 +202,20 @@ function mediaUsage() {
   return { wallpaper: library.byPath(w.file)?.id || null, cooler: library.byPath(c.image)?.id || null,
     wallpaperOn: !!(w.enabled && w.file), coolerOn: c.enabled !== false && !!c.image };
 }
-const libraryPayload = () => ({ items: library.list(), totalBytes: library.totalBytes(), usage: mediaUsage() });
+// scope: prateleira pedida ('wallpaper' ou 'cooler'); cada aba só vê e conta os seus arquivos
+const libScope = s => (s === 'cooler' || s === 'wallpaper' ? s : undefined);
+const libraryPayload = scope => ({ items: library.list(libScope(scope)), totalBytes: library.totalBytes(libScope(scope)), usage: mediaUsage() });
+/** Biblioteca de antes das prateleiras (2.0): vídeos e o papel de parede em uso ficam no Papel de Parede; a imagem
+ *  do cooler e as demais imagens/GIFs (o que a tela do cooler consegue mostrar) vão para o Liquid Cooler. */
+function assignLibraryScopes() {
+  const u = mediaUsage();
+  library.assignScopes(i => {
+    const s = [];
+    if (i.kind === 'video' || i.id === u.wallpaper) s.push('wallpaper');
+    if (i.kind !== 'video' && (i.id === u.cooler || i.id !== u.wallpaper)) s.push('cooler');
+    return s.length ? s : ['wallpaper'];
+  });
+}
 
 function buildCatalog() {
   // ids das pastas extras não podem depender da posição na lista: favoritos, playlists e ajustes usam essas ids
@@ -568,17 +581,29 @@ function registerIpc() {
   });
 
   // biblioteca de mídia
-  ipcMain.handle('library:list', () => libraryPayload());
-  const importResult = async files => {
-    const r = await library.add(files);
-    return { ...r, ...libraryPayload() };
+  ipcMain.handle('library:list', (_, scope) => libraryPayload(scope));
+  // a tela do cooler não toca vídeo: o Liquid Cooler só aceita imagens e GIFs
+  const importResult = async (files, scope) => {
+    if (libScope(scope) === 'cooler') {
+      const vids = files.filter(f => VIDEO.includes(path.extname(f).toLowerCase()));
+      const r = await library.add(files.filter(f => !vids.includes(f)), 'cooler');
+      return { ...r, skipped: [...r.skipped, ...vids.map(file => ({ file, reason: 'type' }))], ...libraryPayload(scope) };
+    }
+    const r = await library.add(files, libScope(scope));
+    return { ...r, ...libraryPayload(scope) };
   };
-  ipcMain.handle('library:import', async (_, onlyImages) => {
-    const exts = MEDIA_EXTS.filter(e => !onlyImages || !VIDEO.includes(e)).map(e => e.slice(1));
+  ipcMain.handle('library:import', async (_, onlyImages, scope) => {
+    const exts = MEDIA_EXTS.filter(e => !(onlyImages || libScope(scope) === 'cooler') || !VIDEO.includes(e)).map(e => e.slice(1));
     const r = await dialog.showOpenDialog(win, { title: t('main.mediaPick'), properties: ['openFile', 'multiSelections'], filters: [{ name: t('main.mediaFilter'), extensions: exts }] });
-    return r.canceled ? { added: [], duplicates: [], skipped: [], ...libraryPayload() } : importResult(r.filePaths);
+    return r.canceled ? { added: [], duplicates: [], skipped: [], ...libraryPayload(scope) } : importResult(r.filePaths, scope);
   });
-  ipcMain.handle('library:importPaths', (_, files) => importResult((Array.isArray(files) ? files : []).filter(f => typeof f === 'string')));
+  ipcMain.handle('library:importPaths', (_, files, scope) => importResult((Array.isArray(files) ? files : []).filter(f => typeof f === 'string'), scope));
+  // passa um item para a outra prateleira (Papel de Parede <-> Liquid Cooler); vídeo não vai para o cooler
+  ipcMain.handle('library:move', (_, id, from, to) => {
+    const it = library.get(id);
+    if (it && libScope(to) && libScope(from) && !(to === 'cooler' && it.kind === 'video')) { library.setScope(id, to, true); library.setScope(id, from, false); }
+    return libraryPayload(from);
+  });
   // miniatura pelo Windows (o mesmo que o Explorer mostra): funciona para vídeo, GIF e imagem sem decodificar nada aqui
   ipcMain.handle('library:thumb', async (_, id) => {
     const it = library.get(id);
@@ -588,17 +613,24 @@ function registerIpc() {
       return img.isEmpty() ? null : library.saveThumb(id, img.toDataURL());
     } catch { return null; }
   });
-  ipcMain.handle('library:rename', (_, id, name) => { library.rename(id, name); return libraryPayload(); });
+  ipcMain.handle('library:rename', (_, id, name, scope) => { library.rename(id, name); return libraryPayload(scope); });
   // excluir: se o arquivo está em uso (papel de parede ligado, tela do cooler) e force não veio, só avisa quem usa;
   // com force, desliga quem usa, espera soltar o arquivo e apaga
-  ipcMain.handle('library:remove', async (_, id, force) => {
+  // scope: excluir só desta prateleira; se o item também está na outra, o arquivo fica (só some desta aba)
+  ipcMain.handle('library:remove', async (_, id, force, scope) => {
     const u = mediaUsage();
-    const users = [u.wallpaper === id && u.wallpaperOn && 'wallpaper', u.cooler === id && u.coolerOn && 'cooler'].filter(Boolean);
+    const sc = libScope(scope);
+    const it = library.get(id);
+    const touches = s => !sc || sc === s;
+    const users = [touches('wallpaper') && u.wallpaper === id && u.wallpaperOn && 'wallpaper', touches('cooler') && u.cooler === id && u.coolerOn && 'cooler'].filter(Boolean);
     if (users.length && !force) return { ok: false, inUse: users };
-    if (u.wallpaper === id) { await stopWallpaper(); setConfig('wallpaper', { ...store.get('wallpaper'), file: null, enabled: false }); }
-    if (u.cooler === id) { setConfig('cooler.image', null); toRenderer('cooler:imageCleared', true); }
-    try { library.remove(id); } catch (e) { return { ok: false, error: e.message, ...libraryPayload() }; }
-    return { ok: true, ...libraryPayload() };
+    if (touches('wallpaper') && u.wallpaper === id) { await stopWallpaper(); setConfig('wallpaper', { ...store.get('wallpaper'), file: null, enabled: false }); }
+    if (touches('cooler') && u.cooler === id) { setConfig('cooler.image', null); toRenderer('cooler:imageCleared', true); }
+    try {
+      if (sc && it && (it.scopes || []).some(s => s !== sc)) library.setScope(id, sc, false);
+      else library.remove(id);
+    } catch (e) { return { ok: false, error: e.message, ...libraryPayload(scope) }; }
+    return { ok: true, ...libraryPayload(scope) };
   });
   ipcMain.handle('library:openFolder', () => shell.openPath(library.dir));
   // captura nativa (DXGI) num processo à parte; os quadros (~120×68 RGBA) vão direto para a janela
@@ -655,6 +687,8 @@ app.whenReady().then(async () => {
   } catch (e) { console.error('Efeitos de uma instalação anterior:', e.message); }
   migrations.wledIds({ store });
   buildCatalog();
+  // prateleiras da biblioteca antes da janela abrir (a aba pede só a sua); de novo depois da migração, que pode trazer itens
+  try { assignLibraryScopes(); } catch (e) { console.error('Biblioteca (prateleiras):', e); }
   registerIpc();
   createWindow(); // a janela não espera nada do sistema; o motor (que usa a placa-mãe nos plugins) vem logo depois
   win.once('ready-to-show', () => console.log(`[hydraflow] janela pronta ${Math.round(process.uptime() * 1000)} ms depois de abrir`));
@@ -665,6 +699,7 @@ app.whenReady().then(async () => {
   resumeRam();
   bootRetries();
   await migrations.mediaToLibrary({ store, library }).catch(e => console.error('Biblioteca (migração):', e)); // nunca impede o app de abrir
+  try { assignLibraryScopes(); } catch (e) { console.error('Biblioteca (prateleiras):', e); }
   startWallpaper();
 
   powerMonitor.on('suspend', () => engineSend('shutdown', { suspending: true }));

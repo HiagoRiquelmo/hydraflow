@@ -1,7 +1,7 @@
 {
   "title": "Wallpaper",
   "addFiles": "Add to library",
-  "subtitle": "Animated images and videos as your desktop background, behind the icons. Everything you add is kept in the Hydraflow library (also used by the liquid cooler screen). Drag files here to add them.",
+  "subtitle": "Animated images and videos as your desktop background, behind the icons. Everything you add is kept in the Hydraflow library. Drag files here to add them.",
   "enabled": "Animated wallpaper",
   "enabledLabel": "Turn on the animated wallpaper",
   "pickFirst": "Pick an image or video below first",

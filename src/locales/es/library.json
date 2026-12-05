@@ -7,12 +7,24 @@
   "kind.video": "Video",
   "kind.animated": "Imagen animada",
   "kind.image": "Imagen",
-  "storage": { "one": "{n} archivo · {size}", "other": "{n} archivos · {size}" },
+  "storage": {
+    "one": "{n} archivo · {size}",
+    "other": "{n} archivos · {size}"
+  },
   "storageHint": "Espacio ocupado por la biblioteca de Hydraflow. Los archivos son copias: borrar o mover el original no afecta a la aplicación.",
   "openFolder": "Abrir la carpeta de la biblioteca",
-  "added": { "one": "{n} archivo añadido a la biblioteca", "other": "{n} archivos añadidos a la biblioteca" },
-  "duplicates": { "one": "{n} ya estaba en la biblioteca", "other": "{n} ya estaban en la biblioteca" },
-  "skipped": { "one": "{n} no se pudo añadir (formato no compatible o archivo ilegible)", "other": "{n} no se pudieron añadir (formato no compatible o archivo ilegible)" },
+  "added": {
+    "one": "{n} archivo añadido a la biblioteca",
+    "other": "{n} archivos añadidos a la biblioteca"
+  },
+  "duplicates": {
+    "one": "{n} ya estaba en la biblioteca",
+    "other": "{n} ya estaban en la biblioteca"
+  },
+  "skipped": {
+    "one": "{n} no se pudo añadir (formato no compatible o archivo ilegible)",
+    "other": "{n} no se pudieron añadir (formato no compatible o archivo ilegible)"
+  },
   "importing": "Añadiendo a la biblioteca…",
   "removeTitle": "Eliminar de la biblioteca",
   "removeText": "¿Eliminar \"{name}\" de la biblioteca de Hydraflow? Se borra la copia guardada en la aplicación (el archivo original, si todavía existe, no se toca).",
@@ -34,5 +46,9 @@
   "addFromPc": "Añadir desde el PC",
   "pickTitle": "Elegir de la biblioteca",
   "pickHint": "Imágenes y GIFs de la biblioteca de Hydraflow. También puedes arrastrar archivos aquí.",
-  "pickEmpty": "Todavía no hay imágenes en la biblioteca. Usa \"Añadir desde el PC\" o arrastra archivos aquí."
+  "pickEmpty": "Todavía no hay imágenes en la biblioteca. Usa \"Añadir desde el PC\" o arrastra archivos aquí.",
+  "moveToCooler": "Mover a Refrigeración líquida",
+  "movedToCooler": "Movido a la pestaña de refrigeración líquida",
+  "moveToWallpaper": "Mover a Fondo de pantalla",
+  "movedToWallpaper": "Movido a la pestaña Fondo de pantalla"
 }

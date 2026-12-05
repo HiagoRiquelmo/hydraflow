@@ -2,7 +2,7 @@ import { app, on, emit, set, effectById, setEffects, deviceSettings } from './st
 import { runner } from './effectRunner.js';
 import { startSampler } from './sampler.js';
 import * as playback from './playback.js';
-import { h, modal, toast, switchEl, closeAllModals } from './ui.js';
+import { h, modal, toast, switchEl, closeAllModals, initTooltips } from './ui.js';
 import { renderLighting } from './views/lighting.js';
 import { renderDevices } from './views/devices.js';
 import { renderScreen } from './views/screen.js';
@@ -146,6 +146,7 @@ async function openSettings() {
 async function boot() {
   app.store = await window.api.store.get();
   await initI18n();
+  initTooltips(); // dicas ao passar o mouse, no estilo do app, em todo elemento com title
   // idioma trocado em Ajustes: a tela atual se redesenha já traduzida (os textos fixos do index.html o i18n.js troca)
   on('lang', () => { if (disposeView) showView(app.store.ui.view); });
   app.effects = await window.api.effects.list();

@@ -1,6 +1,6 @@
 {
   "title": "Liquid Cooler",
-  "subtitle": "An image or animated GIF on your liquid cooler's screen.",
+  "subtitle": "An image or animated GIF on your liquid cooler's screen. The images here are only for the cooler (wallpapers live in the Wallpaper tab). Drag files here to add them.",
   "preview": "Screen preview",
   "chosenImage": "Chosen image",
   "noImage": "No image",
@@ -43,5 +43,11 @@
   "text.send": "The screen was connected and stopped accepting images. Hydraflow will reconnect in a moment.",
   "text.incompatible": "Windows shows a Gamdias device, but a hardware revision Hydraflow doesn't know yet.",
   "text.usb-error": "The cooler screen's USB cable shows up as \"unknown device (port reset failed)\": the screen isn't talking to the PC, and no program can send images this way — not even ZEUS CAST. With the PC off, unplug and replug the cooler's USB cable into the motherboard's internal USB 2.0 header (or use another header), turn the PC on and click \"Check again\".",
-  "text.missing": "No compatible screen is connected. Hydraflow currently talks to Gamdias screens (AURA GL360 LCD and CHIONE LCD). Check that the cooler's USB cable is plugged into an internal USB 2.0 header on the motherboard."
+  "text.missing": "No compatible screen is connected. Hydraflow currently talks to Gamdias screens (AURA GL360 LCD and CHIONE LCD). Check that the cooler's USB cable is plugged into an internal USB 2.0 header on the motherboard.",
+  "addHint": "Add images and GIFs for the cooler screen",
+  "clickToCheck": "Click to check again",
+  "brightnessHint": "Brightness of the cooler's screen",
+  "rotateHint": "Rotate the image 90° on the cooler screen",
+  "fitHint": "Fill the whole round screen or show the whole image",
+  "emptyText": "Add images (PNG, JPG, WebP) or GIFs — with the button or by dragging them here. Then just click one to show it on the cooler."
 }

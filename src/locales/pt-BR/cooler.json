@@ -1,6 +1,6 @@
 {
   "title": "Watercooler",
-  "subtitle": "Imagem ou GIF animado na tela do seu watercooler.",
+  "subtitle": "Uma imagem ou GIF animado na tela do seu watercooler. As imagens daqui são só do cooler (os papéis de parede ficam na aba Papel de Parede). Arraste arquivos para cá para adicionar.",
   "preview": "Prévia da tela",
   "chosenImage": "Imagem escolhida",
   "noImage": "Nenhuma imagem",
@@ -43,5 +43,11 @@
   "text.send": "A tela estava conectada e parou de aceitar imagens. O Hydraflow tenta reconectar em instantes.",
   "text.incompatible": "O Windows mostra um dispositivo Gamdias, mas numa versão de hardware que o Hydraflow ainda não conhece.",
   "text.usb-error": "O cabo USB da tela do cooler aparece como \"dispositivo desconhecido (falha ao reiniciar a porta)\": a tela não está conversando com o PC, e nenhum programa consegue mandar imagem assim — nem o ZEUS CAST. Com o PC desligado, tire e encaixe de novo o cabo USB do cooler no conector USB 2.0 interno da placa-mãe (ou use outro conector), ligue o PC e clique em \"Verificar de novo\".",
-  "text.missing": "Nenhuma tela compatível está conectada. Hoje o Hydraflow fala com as telas Gamdias (AURA GL360 LCD e CHIONE LCD). Confira se o cabo USB do cooler está ligado num conector USB 2.0 interno da placa-mãe."
+  "text.missing": "Nenhuma tela compatível está conectada. Hoje o Hydraflow fala com as telas Gamdias (AURA GL360 LCD e CHIONE LCD). Confira se o cabo USB do cooler está ligado num conector USB 2.0 interno da placa-mãe.",
+  "addHint": "Adicionar imagens e GIFs para a tela do cooler",
+  "clickToCheck": "Clique para verificar de novo",
+  "brightnessHint": "Brilho da tela do cooler",
+  "rotateHint": "Girar a imagem 90° na tela do cooler",
+  "fitHint": "Preencher toda a tela redonda ou mostrar a imagem inteira",
+  "emptyText": "Adicione imagens (PNG, JPG, WebP) ou GIFs — pelo botão ou arrastando para cá. Depois é só clicar em uma para mostrar no cooler."
 }

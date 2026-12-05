@@ -78,12 +78,14 @@ contextBridge.exposeInMainWorld('api', {
     onStatus: listen('wallpaper:status')
   },
   // biblioteca de mídia (src/main/library.js): { items, totalBytes, usage } em todas as respostas
+  // scope: prateleira da aba ('wallpaper' ou 'cooler'); sem scope, a biblioteca inteira
   library: {
-    list: () => ipcRenderer.invoke('library:list'),
-    import: onlyImages => ipcRenderer.invoke('library:import', !!onlyImages),
-    importPaths: paths => ipcRenderer.invoke('library:importPaths', paths),
-    remove: (id, force) => ipcRenderer.invoke('library:remove', id, !!force),
-    rename: (id, name) => ipcRenderer.invoke('library:rename', id, name),
+    list: scope => ipcRenderer.invoke('library:list', scope),
+    import: (onlyImages, scope) => ipcRenderer.invoke('library:import', !!onlyImages, scope),
+    importPaths: (paths, scope) => ipcRenderer.invoke('library:importPaths', paths, scope),
+    remove: (id, force, scope) => ipcRenderer.invoke('library:remove', id, !!force, scope),
+    rename: (id, name, scope) => ipcRenderer.invoke('library:rename', id, name, scope),
+    move: (id, from, to) => ipcRenderer.invoke('library:move', id, from, to),
     thumb: id => ipcRenderer.invoke('library:thumb', id), // URL da miniatura (gera se faltar)
     openFolder: () => ipcRenderer.invoke('library:openFolder'),
     /** Caminho no disco de um arquivo arrastado para a janela (File do evento de soltar). */

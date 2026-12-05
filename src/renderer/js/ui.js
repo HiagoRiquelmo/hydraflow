@@ -280,3 +280,58 @@ export function fillConsole(el, lines) {
 
 /** Validador de prompt(): nome obrigatório. */
 export const requiredName = v => (!v ? t('effects.needName') : null);
+
+// ---- Dica ao passar o mouse (2.1): recurso universal do app.
+// Qualquer elemento com `title` (ou data-tip) ganha uma pop-up discreta no estilo do Hydraflow no lugar da dica nativa do
+// Windows. O `title` é trocado por data-tip na hora do hover (assim a nativa nunca aparece) e os botões só com ícone
+// continuam com o nome acessível (h() já copia o title para aria-label). Aparece também no foco pelo teclado.
+let tipEl = null;
+export function initTooltips() {
+  if (tipEl) return;
+  tipEl = h('div', { class: 'hf-tip', role: 'tooltip', 'aria-hidden': 'true' });
+  document.body.append(tipEl);
+  let target = null, timer = null;
+  const adopt = el => {
+    const txt = el.getAttribute('title');
+    if (txt === null) return;
+    el.removeAttribute('title');
+    if (txt) el.setAttribute('data-tip', txt); else el.removeAttribute('data-tip');
+  };
+  const find = node => {
+    for (let el = node instanceof Element ? node : node?.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (el.closest?.('.hf-tip')) return null;
+      if (el.hasAttribute('title')) adopt(el);
+      if (el.getAttribute('data-tip')) return el;
+    }
+    return null;
+  };
+  const place = () => {
+    const r = target.getBoundingClientRect();
+    const tw = tipEl.offsetWidth, th = tipEl.offsetHeight, gap = 8;
+    let top = r.top - th - gap, below = false;
+    if (top < 6) { top = r.bottom + gap; below = true; }
+    const left = Math.max(6, Math.min(r.left + r.width / 2 - tw / 2, innerWidth - tw - 6));
+    tipEl.style.left = `${Math.round(left)}px`;
+    tipEl.style.top = `${Math.round(top)}px`;
+    tipEl.classList.toggle('below', below);
+  };
+  const show = () => {
+    if (!target?.isConnected) return hide();
+    const txt = target.getAttribute('data-tip');
+    if (!txt) return hide();
+    tipEl.textContent = txt;
+    tipEl.classList.add('on');
+    place();
+  };
+  function hide() { clearTimeout(timer); timer = null; target = null; tipEl.classList.remove('on'); }
+  const arm = (el, delay) => { if (el === target) return; hide(); if (!el) return; target = el; timer = setTimeout(show, delay); };
+  document.addEventListener('mouseover', e => arm(find(e.target), 420));
+  document.addEventListener('mouseleave', hide);
+  document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visible')) arm(find(e.target), 150); });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('mousedown', hide, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, true);
+  document.addEventListener('scroll', hide, true);
+  addEventListener('blur', hide);
+  addEventListener('resize', hide);
+}

@@ -1,13 +1,13 @@
 // Aba Papel de Parede: ajustes do papel de parede animado + a biblioteca de mídia do Hydraflow (imagens, GIFs e
 // vídeos copiados para dentro do app — ver src/main/library.js). Quem desenha o fundo é um processo à parte
-// (src/wallpaper); aqui só se escolhe o arquivo e os ajustes. A mesma biblioteca alimenta a tela do watercooler.
-import { app } from '../state.js';
-import { setCooler } from '../coolerStream.js';
+// (src/wallpaper); aqui só se escolhe o arquivo e os ajustes. Só a prateleira 'wallpaper' da biblioteca aparece aqui:
+// as imagens da tela do watercooler moram na aba Liquid Cooler (views/cooler.js).
 import { h, switchEl, toast, prompt, moreButton, searchBox, requiredName, icon as ico } from '../ui.js';
 import { t } from '../i18n.js';
 import { fmtBytes, importToast, removeItem, dropZone, mediaCard } from '../library.js';
 
 const FILTERS = ['all', 'video', 'animated', 'image'];
+const SCOPE = 'wallpaper';
 
 export function renderWallpaper(root) {
   let w = null, lib = null, disposed = false, filter = 'all', q = '';
@@ -19,15 +19,15 @@ export function renderWallpaper(root) {
     h('div', { class: 'page-sub', style: { padding: '0 28px 4px' } }, t('wallpaper.subtitle')),
     h('div', { class: 'page-body' }, settings, libBody));
   root.append(page);
-  dropZone(page, r => { lib = r; renderLibrary(); });
+  dropZone(page, r => { lib = r; renderLibrary(); }, SCOPE);
 
   async function add() {
-    const r = await window.api.library.import(false);
+    const r = await window.api.library.import(false, SCOPE);
     importToast(r);
     lib = r; renderLibrary();
   }
   async function patch(p) { w = await window.api.wallpaper.set(p); renderSettings(); }
-  async function refreshLibrary() { lib = await window.api.library.list(); renderLibrary(); }
+  async function refreshLibrary() { lib = await window.api.library.list(SCOPE); renderLibrary(); }
 
   function renderSettings() {
     if (disposed || !w) return;
@@ -80,10 +80,10 @@ export function renderWallpaper(root) {
           usage: lib.usage, active: onDesktop, onClick: use,
           menu: moreButton(() => [
             { label: t('library.useWallpaper'), disabled: onDesktop, action: use },
-            item.kind !== 'video' ? { label: t('library.useCooler'), action: async () => { await setCooler({ item: item.id }); toast(t('library.coolerSet')); refreshLibrary(); } } : null,
-            { label: t('effects.renameMenu'), action: async () => { const n = await prompt(t('library.renameTitle'), { value: item.name, validate: requiredName }); if (n) { lib = await window.api.library.rename(item.id, n); renderLibrary(); } } },
+            item.kind !== 'video' ? { label: t('library.moveToCooler'), disabled: onDesktop, action: async () => { lib = await window.api.library.move(item.id, SCOPE, 'cooler'); toast(t('library.movedToCooler')); renderLibrary(); } } : null,
+            { label: t('effects.renameMenu'), action: async () => { const n = await prompt(t('library.renameTitle'), { value: item.name, validate: requiredName }); if (n) { lib = await window.api.library.rename(item.id, n, SCOPE); renderLibrary(); } } },
             '-',
-            { label: t('library.removeMenu'), action: async () => { const r = await removeItem(item); if (r) { lib = r; w = await window.api.wallpaper.get(); renderSettings(); renderLibrary(); } } }
+            { label: t('library.removeMenu'), action: async () => { const r = await removeItem(item, SCOPE); if (r) { lib = r; w = await window.api.wallpaper.get(); renderSettings(); renderLibrary(); } } }
           ], { cls: 'star more' })
         });
       }));

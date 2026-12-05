@@ -49,7 +49,7 @@ async function mediaToLibrary({ store, library }) {
   if (!outside.length && !('list' in w)) return;
   const copyOf = {};
   for (const f of outside) {
-    const r = await library.add([f]);
+    const r = await library.add([f], f === c.image && f !== w.file ? 'cooler' : 'wallpaper');
     const id = r.added[0] || r.duplicates[0];
     if (id) copyOf[f] = library.fileOf(library.get(id));
   }

@@ -1,6 +1,6 @@
 {
   "title": "Refrigeración Líquida",
-  "subtitle": "Una imagen o GIF animado en la pantalla de tu refrigeración líquida.",
+  "subtitle": "Una imagen o GIF animado en la pantalla de tu refrigeración líquida. Las imágenes de aquí son solo del cooler (los fondos de pantalla están en la pestaña Fondo de pantalla). Arrastra archivos aquí para añadirlos.",
   "preview": "Vista previa de la pantalla",
   "chosenImage": "Imagen elegida",
   "noImage": "Sin imagen",
@@ -43,5 +43,11 @@
   "text.send": "La pantalla estaba conectada y dejó de aceptar imágenes. Hydraflow volverá a conectar en un momento.",
   "text.incompatible": "Windows muestra un dispositivo Gamdias, pero en una revisión de hardware que Hydraflow aún no conoce.",
   "text.usb-error": "El cable USB de la pantalla del cooler aparece como \"dispositivo desconocido (error al restablecer el puerto)\": la pantalla no está hablando con el PC y ningún programa puede enviar imágenes así, ni siquiera ZEUS CAST. Con el PC apagado, desconecta y vuelve a conectar el cable USB del cooler al conector USB 2.0 interno de la placa base (o usa otro conector), enciende el PC y haz clic en \"Comprobar de nuevo\".",
-  "text.missing": "No hay ninguna pantalla compatible conectada. Hoy Hydraflow habla con las pantallas Gamdias (AURA GL360 LCD y CHIONE LCD). Comprueba que el cable USB del cooler esté conectado a un conector USB 2.0 interno de la placa base."
+  "text.missing": "No hay ninguna pantalla compatible conectada. Hoy Hydraflow habla con las pantallas Gamdias (AURA GL360 LCD y CHIONE LCD). Comprueba que el cable USB del cooler esté conectado a un conector USB 2.0 interno de la placa base.",
+  "addHint": "Añadir imágenes y GIF para la pantalla del cooler",
+  "clickToCheck": "Haz clic para comprobar de nuevo",
+  "brightnessHint": "Brillo de la pantalla del cooler",
+  "rotateHint": "Girar la imagen 90° en la pantalla del cooler",
+  "fitHint": "Llenar toda la pantalla redonda o mostrar la imagen completa",
+  "emptyText": "Añade imágenes (PNG, JPG, WebP) o GIF — con el botón o arrastrándolos aquí. Luego solo haz clic en una para mostrarla en el cooler."
 }

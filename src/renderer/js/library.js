@@ -32,13 +32,13 @@ export function importToast(r) {
 }
 
 /** Exclui um item, avisando antes; se estiver em uso, explica o que vai desligar. Devolve a resposta da biblioteca ou null. */
-export async function removeItem(item) {
+export async function removeItem(item, scope) {
   if (!await confirmDialog(t('library.removeTitle'), t('library.removeText', { name: item.name }), t('common.delete'), true)) return null;
-  let r = await window.api.library.remove(item.id, false);
+  let r = await window.api.library.remove(item.id, false, scope);
   if (!r.ok && r.inUse) {
     const where = r.inUse.map(u => t(`library.usedBy.${u}`)).join(t('library.and'));
     if (!await confirmDialog(t('library.inUseTitle'), t('library.inUseText', { where }), t('library.removeAnyway'), true)) return null;
-    r = await window.api.library.remove(item.id, true);
+    r = await window.api.library.remove(item.id, true, scope);
   }
   if (!r.ok) { toast(r.error || t('library.removeFailed'), 'err'); return null; }
   toast(t('library.removed'));
@@ -46,7 +46,7 @@ export async function removeItem(item) {
 }
 
 /** Aceita arquivos arrastados do Explorer para `el`; onImported recebe a resposta da biblioteca. */
-export function dropZone(el, onImported) {
+export function dropZone(el, onImported, scope) {
   let depth = 0;
   el.addEventListener('dragenter', e => { if (e.dataTransfer?.types?.includes('Files')) { depth++; el.classList.add('dropping'); } });
   el.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; el.classList.remove('dropping'); } });
@@ -56,7 +56,7 @@ export function dropZone(el, onImported) {
     const paths = [...(e.dataTransfer?.files || [])].map(f => window.api.library.pathForFile(f)).filter(Boolean);
     if (!paths.length) return;
     toast(t('library.importing'));
-    const r = await window.api.library.importPaths(paths);
+    const r = await window.api.library.importPaths(paths, scope);
     importToast(r);
     onImported(r);
   });
@@ -83,8 +83,8 @@ export function mediaCard(item, { usage, onClick, menu, active }) {
 }
 
 /** Janela para escolher um item (o Watercooler usa para escolher a imagem). onlyImages: sem vídeos. */
-export async function pickFromLibrary({ title, onlyImages = true, current = null } = {}) {
-  let lib = await window.api.library.list();
+export async function pickFromLibrary({ title, onlyImages = true, current = null, scope } = {}) {
+  let lib = await window.api.library.list(scope);
   let chosen = null;
   const grid = h('div', { class: 'lib-grid', style: { width: 'min(860px, 80vw)', maxHeight: '60vh', overflow: 'auto' } });
   const draw = () => {
@@ -93,13 +93,13 @@ export async function pickFromLibrary({ title, onlyImages = true, current = null
       : [h('div', { class: 'empty' }, t('library.pickEmpty'))]));
   };
   const add = h('button', { class: 'btn', onclick: async () => {
-    const r = await window.api.library.import(onlyImages);
+    const r = await window.api.library.import(onlyImages, scope);
     importToast(r);
     lib = r; draw();
     if (r.added.length === 1) { chosen = r.added[0]; dlg.close(true); } // importou um só: já escolhe
   } }, ico('plus'), t('library.addFromPc'));
   const body = h('div', { class: 'col' }, h('div', { class: 'row' }, h('span', { class: 'grow dim' }, t('library.pickHint')), add), grid);
-  dropZone(body, r => { lib = r; draw(); });
+  dropZone(body, r => { lib = r; draw(); }, scope);
   const dlg = modal(title || t('library.pickTitle'), body, [{ label: t('common.cancel'), value: () => null }]);
   draw();
   await dlg;

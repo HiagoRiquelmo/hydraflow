@@ -1,7 +1,7 @@
 {
   "title": "Fondo de Pantalla",
   "addFiles": "Añadir a la biblioteca",
-  "subtitle": "Imágenes animadas y videos como fondo del escritorio, detrás de los iconos. Todo lo que añades queda guardado en la biblioteca de Hydraflow (también la usa la pantalla de la refrigeración líquida). Arrastra archivos aquí para añadirlos.",
+  "subtitle": "Imágenes animadas y vídeos como fondo del escritorio, detrás de los iconos. Todo lo que añades se guarda en la biblioteca de Hydraflow. Arrastra archivos aquí para añadirlos.",
   "enabled": "Fondo de pantalla animado",
   "enabledLabel": "Activar el fondo de pantalla animado",
   "pickFirst": "Primero elige una imagen o un video abajo",

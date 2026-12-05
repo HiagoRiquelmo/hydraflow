@@ -3,6 +3,8 @@
 // Os arquivos são COPIADOS para %APPDATA%\Hydraflow\biblioteca (apagar ou mover o original não afeta o app) com o nome
 // pelo conteúdo (SHA-256): importar o mesmo arquivo de novo não duplica. O índice (biblioteca.json) guarda o nome
 // original, o tipo, o tamanho e a data. Quem usa um arquivo guarda o caminho dele dentro da biblioteca.
+// Prateleiras (2.1): cada item diz em quais abas aparece (scopes: 'wallpaper' e/ou 'cooler'). A aba Papel de Parede só
+// mostra os seus e a aba Liquid Cooler os dela; o arquivo só é apagado do disco quando sai da última prateleira.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -13,6 +15,8 @@ const ANIMATED = ['.gif', '.webp', '.apng'];
 const STILL = ['.png', '.jpg', '.jpeg', '.bmp'];
 const EXTS = [...VIDEO, ...ANIMATED, ...STILL];
 // tipo mostrado na biblioteca (WebP/APNG podem ser parados; contam como "animada" para o filtro)
+const SCOPES = ['wallpaper', 'cooler'];
+const scopeOf = s => (SCOPES.includes(s) ? s : 'wallpaper');
 const kindOf = ext => (VIDEO.includes(ext) ? 'video' : ANIMATED.includes(ext) ? 'animated' : 'image');
 
 function hashFile(file) {
@@ -63,24 +67,42 @@ class Library {
   isInside(file) { return !!file && path.resolve(file).toLowerCase().startsWith(path.resolve(this.dir).toLowerCase() + path.sep); }
 
   /** Lista para a janela: com URLs file:// do arquivo e da miniatura (se já gerada). */
-  list() {
-    return this.items.map(i => {
+  list(scope) {
+    return this.items.filter(i => !scope || this.inScope(i, scope)).map(i => {
       const thumb = this.thumbOf(i);
       return { ...i, url: pathToFileURL(this.fileOf(i)).href, thumb: fs.existsSync(thumb) ? pathToFileURL(thumb).href : null };
     }).sort((a, b) => b.addedAt - a.addedAt);
   }
-  totalBytes() { return this.items.reduce((a, i) => a + (i.size || 0), 0); }
+  totalBytes(scope) { return this.items.filter(i => !scope || this.inScope(i, scope)).reduce((a, i) => a + (i.size || 0), 0); }
+  inScope(item, scope) { return Array.isArray(item.scopes) && item.scopes.includes(scope); }
+  /** Itens de antes das prateleiras: decide uma vez (fn devolve a lista de prateleiras do item) e grava. */
+  assignScopes(fn) {
+    let changed = false;
+    for (const i of this.items) if (!Array.isArray(i.scopes) || !i.scopes.length) { i.scopes = fn(i); changed = true; }
+    if (changed) this.save();
+  }
+  /** Põe ou tira um item de uma prateleira (sem apagar o arquivo). */
+  setScope(id, scope, on) {
+    const item = this.get(id);
+    if (!item || !SCOPES.includes(scope)) return false;
+    const set = new Set(item.scopes || []);
+    if (on) set.add(scope); else set.delete(scope);
+    if (!set.size) return false; // sem prateleira nenhuma o item sumiria: para isso existe remove()
+    item.scopes = SCOPES.filter(s => set.has(s));
+    this.save();
+    return true;
+  }
 
   /**
    * Copia arquivos para a biblioteca. Devolve { added: [id], duplicates: [id], skipped: [{ file, reason }] }.
    * reason: 'type' (formato não suportado) | 'missing' | 'error'.
    */
-  add(files) {
-    const run = this.queue.then(() => this.addNow(files));
+  add(files, scope) {
+    const run = this.queue.then(() => this.addNow(files, scopeOf(scope)));
     this.queue = run.catch(() => {});
     return run;
   }
-  async addNow(files) {
+  async addNow(files, scope = 'wallpaper') {
     const out = { added: [], duplicates: [], skipped: [] };
     for (const file of files) {
       const ext = path.extname(file).toLowerCase();
@@ -89,8 +111,13 @@ class Library {
         const st = await fs.promises.stat(file);
         if (!st.isFile()) { out.skipped.push({ file, reason: 'missing' }); continue; }
         const id = (await hashFile(file)).slice(0, 24);
-        if (this.get(id)) { out.duplicates.push(id); continue; } // mesmo conteúdo já está aqui
-        const item = { id, ext, name: path.basename(file, path.extname(file)), kind: kindOf(ext), size: st.size, addedAt: Date.now() };
+        const have = this.get(id);
+        if (have) { // mesmo conteúdo já está aqui: só aparece também nesta prateleira
+          if (this.inScope(have, scope)) out.duplicates.push(id);
+          else { have.scopes = SCOPES.filter(s => s === scope || this.inScope(have, s)); this.save(); out.added.push(id); }
+          continue;
+        }
+        const item = { id, ext, name: path.basename(file, path.extname(file)), kind: kindOf(ext), size: st.size, addedAt: Date.now(), scopes: [scope] };
         await fs.promises.copyFile(file, this.fileOf(item));
         this.items.push(item);
         this.save();
@@ -128,4 +155,4 @@ class Library {
   }
 }
 
-module.exports = { Library, EXTS, VIDEO, ANIMATED, STILL };
+module.exports = { Library, EXTS, VIDEO, ANIMATED, STILL, SCOPES };
