@@ -3,15 +3,10 @@
 // Layout (2.1), como a aba Papel de Parede: barra de ajustes no topo (com o estado da conexão numa pílula pequena —
 // o texto completo aparece ao passar o mouse), a prévia da tela e a biblioteca própria do cooler (prateleira 'cooler').
 import { app, on } from '../state.js';
-import { h, slider, switchEl, toast, prompt, moreButton, searchBox, requiredName, icon as ico } from '../ui.js';
+import { h, slider, switchEl, toast, icon as ico } from '../ui.js';
 import { t, has } from '../i18n.js';
-import { fmtBytes, importToast, removeItem, dropZone, mediaCard } from '../library.js';
+import { libraryPanel } from '../library.js';
 import { setCooler } from '../coolerStream.js';
-
-const SCOPE = 'cooler';
-const FILTERS = ['all', 'animated', 'image'];
-
-const fileUrl = f => 'file:///' + f.replace(/\\/g, '/').split('/').map((s, i) => i === 0 ? s : encodeURIComponent(s)).join('/');
 
 // estados vindos de cooler:status (src/main/main.js): título em cooler.state.<estado>, texto em cooler.text.<estado>;
 // os de falha trazem o detalhe em status.error (já no idioma escolhido)
@@ -30,26 +25,26 @@ function deviceLines(d) {
 }
 
 export function renderCooler(root) {
-  let disposed = false, status = { state: 'checking' }, lib = null, filter = 'all', q = '';
+  let disposed = false, status = { state: 'checking' }, imageUrl = null;
   const c = () => app.store.cooler;
   const bar = h('div');
   const previewBox = h('div');
   const libBody = h('div', { class: 'cooler-lib' });
   const page = h('div', { class: 'page' },
     h('div', { class: 'page-head compact' }, h('h1', {}, t('cooler.title')), h('div', { class: 'grow' }),
-      h('button', { class: 'btn sm primary', title: t('cooler.addHint'), onclick: add }, ico('plus'), t('wallpaper.addFiles'))),
+      h('button', { class: 'btn sm primary', title: t('cooler.addHint'), onclick: () => panel.add() }, ico('plus'), t('library.addFiles'))),
     h('div', { class: 'page-sub', style: { padding: '0 28px 4px' } }, t('cooler.subtitle')),
     h('div', { class: 'page-body' }, bar, h('div', { class: 'cooler-grid' }, previewBox, libBody)));
   root.append(page);
-  dropZone(page, r => { lib = r; renderLibrary(); }, SCOPE);
-
-  async function add() {
-    const r = await window.api.library.import(true, SCOPE);
-    importToast(r);
-    lib = r; renderLibrary();
-    if (r.added.length === 1 && !c().image) save({ item: r.added[0] }); // primeira imagem: já vai para a tela
-  }
-  async function refreshLibrary() { lib = await window.api.library.list(SCOPE); renderLibrary(); }
+  const panel = libraryPanel({
+    scope: 'cooler', page, emptyText: t('cooler.emptyText'), useLabel: t('library.useCooler'),
+    isActive: (lib, item) => lib.usage.cooler === item.id,
+    use: async item => { await save({ item: item.id }); toast(t('library.coolerSet')); }, // o evento 'cooler' recarrega a lista
+    moveTo: { scope: 'wallpaper', label: t('library.moveToWallpaper'), done: t('library.movedToWallpaper') },
+    // prévia: a imagem em uso pelo endereço que a biblioteca já dá (sem montar file:// aqui)
+    onChange: lib => { const url = lib.items.find(i => i.id === lib.usage.cooler)?.url || null; if (url !== imageUrl) { imageUrl = url; renderPreview(); } }
+  });
+  libBody.append(panel.el);
 
   async function check() {
     status = { state: 'checking' }; renderBar();
@@ -92,51 +87,9 @@ export function renderCooler(root) {
     if (disposed) return;
     const cfg = c();
     const screen = h('div', { class: 'cooler-screen', style: { filter: `brightness(${cfg.brightness / 100})` } },
-      cfg.image ? h('img', { src: fileUrl(cfg.image), alt: t('cooler.chosenImage'), style: { transform: `rotate(${cfg.rotation}deg)`, objectFit: cfg.fit } })
+      cfg.image && imageUrl ? h('img', { src: imageUrl, alt: t('cooler.chosenImage'), style: { transform: `rotate(${cfg.rotation}deg)`, objectFit: cfg.fit } })
         : h('span', { class: 'dim' }, t('cooler.noImage')));
     previewBox.replaceChildren(h('div', { class: 'panel cooler-preview' }, h('h3', {}, t('cooler.preview')), screen));
-  }
-
-  function renderLibrary() {
-    if (disposed || !lib) return;
-    const counts = Object.fromEntries(FILTERS.map(f => [f, f === 'all' ? lib.items.length : lib.items.filter(i => i.kind === f).length]));
-    const head = h('div', { class: 'toolbar compact', style: { alignItems: 'center' } },
-      h('h3', { style: { margin: 0 } }, t('library.title')),
-      h('div', { class: 'tabs' }, FILTERS.map(f => h('button', { class: `tab ${filter === f ? 'active' : ''}`, 'aria-pressed': String(filter === f),
-        onclick: () => { filter = f; renderLibrary(); } }, t(`library.filter.${f}`), h('span', { class: 'n' }, counts[f])))),
-      searchBox(q, t('effects.search'), v => { q = v; drawGrid(); }),
-      h('span', { class: 'grow' }),
-      h('span', { class: 'dim', title: t('library.storageHint') }, t('library.storage', { n: lib.items.length, size: fmtBytes(lib.totalBytes) })),
-      moreButton([{ label: t('library.openFolder'), action: () => window.api.library.openFolder() }], { cls: 'btn icon ghost', alignRight: true }));
-    const grid = h('div', { class: 'lib-grid' });
-    libBody.replaceChildren(head, grid);
-    function drawGrid() {
-      const ql = q.trim().toLowerCase();
-      const items = lib.items.filter(i => (filter === 'all' || i.kind === filter) && (!ql || i.name.toLowerCase().includes(ql)));
-      if (!lib.items.length) {
-        grid.replaceChildren(h('div', { class: 'empty' },
-          h('div', { style: { fontSize: '18px', color: 'var(--text2)', marginBottom: '8px' } }, t('wallpaper.emptyTitle')),
-          t('cooler.emptyText'),
-          h('div', { style: { marginTop: '14px' } }, h('button', { class: 'btn primary', onclick: add }, ico('plus'), t('common.add')))));
-        return;
-      }
-      if (!items.length) { grid.replaceChildren(h('div', { class: 'empty' }, t('effects.nothingFound'))); return; }
-      grid.replaceChildren(...items.map(item => {
-        const onCooler = lib.usage.cooler === item.id;
-        const use = async () => { if (onCooler) return; await save({ item: item.id }); toast(t('library.coolerSet')); refreshLibrary(); };
-        return mediaCard(item, {
-          usage: lib.usage, active: onCooler, onClick: use,
-          menu: moreButton(() => [
-            { label: t('library.useCooler'), disabled: onCooler, action: use },
-            { label: t('library.moveToWallpaper'), disabled: onCooler, action: async () => { lib = await window.api.library.move(item.id, SCOPE, 'wallpaper'); toast(t('library.movedToWallpaper')); renderLibrary(); } },
-            { label: t('effects.renameMenu'), action: async () => { const n = await prompt(t('library.renameTitle'), { value: item.name, validate: requiredName }); if (n) { lib = await window.api.library.rename(item.id, n, SCOPE); renderLibrary(); } } },
-            '-',
-            { label: t('library.removeMenu'), action: async () => { const r = await removeItem(item, SCOPE); if (r) { lib = r; renderLibrary(); } } }
-          ], { cls: 'star more' })
-        });
-      }));
-    }
-    drawGrid();
   }
 
   // o principal avisa quando conecta ou cai (reconexão automática): a tela acompanha sem precisar clicar
@@ -145,7 +98,7 @@ export function renderCooler(root) {
     else if (!s.connected && status.state === 'connected') { status = s.error && s.error.code !== 'missing' ? { state: s.error.code, device: s.device, error: s.error.message } : { state: 'missing' }; renderBar(); }
   });
   // ajustes mudados (aqui ou a imagem em uso foi excluída): barra, prévia e selo "No cooler" acompanham
-  const offCooler = on('cooler', () => { renderBar(); renderPreview(); refreshLibrary(); });
-  renderBar(); renderPreview(); check(); refreshLibrary();
-  return () => { disposed = true; off(); offCooler(); };
+  const offCooler = on('cooler', () => { renderBar(); renderPreview(); panel.refresh(); });
+  renderBar(); renderPreview(); check();
+  return () => { disposed = true; off(); offCooler(); panel.dispose(); };
 }

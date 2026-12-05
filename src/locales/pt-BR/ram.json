@@ -19,5 +19,6 @@
   "driverDenied": "Acesso negado ao driver (é preciso permissão de administrador)",
   "driverOpen": "Falha ao abrir o PawnIO (erro {code})",
   "moduleRefused": "Módulo recusado pelo driver (erro {code})",
-  "dimmName": "{name} · pente {n}"
+  "dimmName": "{name} · pente {n}",
+  "busBusy": "O barramento da memória está ocupado por outro programa (feche iCUE, SignalRGB ou OpenRGB e clique em Procurar de novo)."
 }

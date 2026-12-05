@@ -134,8 +134,9 @@ export function next() {
   if (!q.length) return;
   const cur = get('activeEffect');
   let id;
-  if (app.store.timer.shuffle && q.length > 1) {
-    do { id = q[Math.floor(Math.random() * q.length)]; } while (id === cur);
+  const others = q.filter(x => x !== cur); // a playlist pode ter o mesmo efeito repetido
+  if (app.store.timer.shuffle && others.length) {
+    id = others[Math.floor(Math.random() * others.length)];
   } else {
     const i = q.indexOf(cur);
     id = q[(i + 1) % q.length];
@@ -162,19 +163,18 @@ export function startTimer(intervalSec, playlistId = app.store.timer.playlistId)
 }
 
 export function stopTimer() {
-  clearInterval(timerHandle);
+  clearTimeout(timerHandle);
   timerHandle = null;
   set('timer', { ...app.store.timer, active: false });
   emit('timer');
 }
 
+// Troca automática na hora exata (um timer por troca, não uma conferência por segundo): com o app na bandeja ele só
+// acorda quando é hora de trocar. A contagem regressiva na tela é da aba Iluminação.
 function restartTimer() {
-  clearInterval(timerHandle);
+  clearTimeout(timerHandle);
   timerStart = Date.now();
-  timerHandle = setInterval(() => {
-    if (Date.now() - timerStart >= app.store.timer.intervalSec * 1000) { timerStart = Date.now(); next(); }
-    emit('timertick');
-  }, 1000);
+  timerHandle = setTimeout(() => { next(); restartTimer(); }, app.store.timer.intervalSec * 1000);
 }
 
 export function timerRemainingMs() {

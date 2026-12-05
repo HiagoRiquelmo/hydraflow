@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { samePath } = require('../common/files');
 const { pathToFileURL, fileURLToPath } = require('url');
 
 const IMAGE_EXTS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
@@ -130,7 +131,7 @@ class EffectCatalog {
 
   list() { return [...this.byId.values()].map(({ file, ...rest }) => rest); }
   read(id) { const e = this.byId.get(id); return e ? fs.readFileSync(e.file, 'utf8') : null; }
-  idForFile(file) { for (const e of this.byId.values()) if (path.resolve(e.file) === path.resolve(file)) return e.id; return null; }
+  idForFile(file) { for (const e of this.byId.values()) if (samePath(e.file, file)) return e.id; return null; }
 
   /**
    * Apaga um efeito removível e a imagem de capa dele. before(file) roda antes de apagar (o principal guarda ali

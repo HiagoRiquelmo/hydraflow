@@ -12,6 +12,7 @@ import { startAutoSetup } from './autoSetup.js';
 import { startCoolerStream } from './coolerStream.js';
 import { builtinComponents } from './components.js';
 import { initI18n, t, languages, currentLang, setLanguage } from './i18n.js';
+import { mountVerse } from './verses.js';
 
 // A biblioteca de efeitos mora em Iluminação → Efeitos (1.0): "effects" (atalhos antigos, última aba salva) abre lá
 const views = { lighting: renderLighting, screen: renderScreen, wallpaper: renderWallpaper, cooler: renderCooler, devices: renderDevices };
@@ -148,7 +149,8 @@ async function boot() {
   await initI18n();
   initTooltips(); // dicas ao passar o mouse, no estilo do app, em todo elemento com title
   // idioma trocado em Ajustes: a tela atual se redesenha já traduzida (os textos fixos do index.html o i18n.js troca)
-  on('lang', () => { if (disposeView) showView(app.store.ui.view); });
+  const verse = mountVerse(document.getElementById('verse'));
+  on('lang', () => { verse.repaint(); if (disposeView) showView(app.store.ui.view); });
   app.effects = await window.api.effects.list();
   await loadComponents();
   window.api.engine.on(handleEngine);

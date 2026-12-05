@@ -25,6 +25,13 @@ const state = {
 };
 
 const MAX_LOG_LINES = 600;
+const KEEP_ALIVE_MS = 900; // a janela reenvia as cores paradas a cada 1 s
+
+const sameBytes = (a, b) => a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]));
+const sameGrid = (a, b) => a === b || (!!a && !!b && a.w === b.w && a.h === b.h && sameBytes(a.data, b.data));
+const sameGroup = (a = {}, b = {}, same) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => same(a[x], b[x])); };
+/** Quadro de um dispositivo igual ao anterior ({ device, subs, channels }, como a janela manda). */
+const sameDeviceFrame = (a, b) => !!a && !!b && sameGrid(a.device, b.device) && sameGroup(a.subs, b.subs, sameGrid) && sameGroup(a.channels, b.channels, sameBytes);
 
 const ctx = {
   state, send, t,
@@ -139,8 +146,15 @@ const commands = {
   config: applyConfig,
   settings(p) { state.settings[p.id] = p.settings; },
   frame(p) {
-    Object.assign(state.frames, p); // inclusive de quem ainda está iniciando: começa já com as cores certas
-    for (const id in p) { const rt = state.devices.get(id); if (rt) rt.fresh = true; }
+    // a janela manda o quadro de todos os dispositivos; só os que mudaram vão de novo ao hardware (a RAM respirando não
+    // faz o teclado regravar tudo). Parado, cada um ainda é reenviado ~1×/s: há aparelhos que voltam ao padrão sozinhos.
+    const now = Date.now();
+    for (const id in p) {
+      const changed = !sameDeviceFrame(p[id], state.frames[id]);
+      state.frames[id] = p[id]; // inclusive de quem ainda está iniciando: começa já com as cores certas
+      const rt = state.devices.get(id);
+      if (rt && (changed || now - (rt.keptAt || 0) >= KEEP_ALIVE_MS)) { rt.fresh = true; rt.keptAt = now; }
+    }
     scheduleRender();
   },
   rescan() { each('rescan'); },

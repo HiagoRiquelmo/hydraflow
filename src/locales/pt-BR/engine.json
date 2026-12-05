@@ -10,5 +10,6 @@
   "saveUnsupported": "Este dispositivo não grava efeitos na própria memória",
   "saveFailed": "A gravação falhou",
   "wledStrip": "Fita WLED ({host})",
-  "wledProvider": "WLED (rede)"
+  "wledProvider": "WLED (rede)",
+  "saveNoFrame": "Ainda não há cores do efeito para gravar. Tente de novo em alguns segundos."
 }

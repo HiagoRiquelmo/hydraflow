@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { readZip } = require('./unzip');
+const { samePath } = require('../common/files');
 const { LEGACY_TASK, taskName, helperPaths, helperArgs, probeHelper } = require('../smbus/protocol');
 const { regValue, scheduledTask, powershell, psQuote, elevate, schtasks } = require('../common/winsys');
 
@@ -37,10 +38,9 @@ class RamSupport {
   // abertura da tela Dispositivos).
   async validTask() {
     if (this.taskCache !== undefined) return this.taskCache;
-    const same = (x, y) => path.resolve(String(x || '')).toLowerCase() === path.resolve(y).toLowerCase();
     for (const name of [taskName(process.execPath), LEGACY_TASK]) {
       const tk = await scheduledTask(name);
-      if (tk && same(tk.command, process.execPath) && tk.arguments.toLowerCase().includes(`--data-dir=${this.dataDir}`.toLowerCase())) return (this.taskCache = name);
+      if (tk && samePath(tk.command, process.execPath) && tk.arguments.toLowerCase().includes(`--data-dir=${this.dataDir}`.toLowerCase())) return (this.taskCache = name);
     }
     return (this.taskCache = null);
   }

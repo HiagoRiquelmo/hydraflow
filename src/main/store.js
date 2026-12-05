@@ -26,6 +26,7 @@ const DEFAULTS = () => ({
   pluginFolders: [],
   componentFolders: [],
   effectFolders: [],
+  librarySeeded: [], // mídia que vem com o app já oferecida à biblioteca ('wallpaper/arquivo.mp4'): excluída, não volta
   virtualDevices: false,
   wled: [], // controladoras de fita na rede: [{ host, name, ledCount }]
   screenPrevEffect: null, // efeito que tocava antes de ligar o Ambiente da Tela (volta a ele ao desligar)

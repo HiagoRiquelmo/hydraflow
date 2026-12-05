@@ -65,6 +65,8 @@ function runHelper({ dataDir, exe, taskArgs, register, installDriver: setup }) {
   if (setup && fs.existsSync(setup)) installDriver(setup, log);
   if (register && exe) registerTask(exe, taskArgs, log);
 
+  // o erro vai para a interface no idioma escolhido no app (lido do config.json)
+  const errorText = e => (e.i18n ? createI18n(langFromConfig(dataDir)).t(e.i18n.key, e.i18n.vars) : e.message);
   const bus = new SmbusBus();
   let dimms = [];
   let busError = null;
@@ -73,8 +75,7 @@ function runHelper({ dataDir, exe, taskArgs, register, installDriver: setup }) {
     log(`SMBus aberto (${kind})`);
     dimms = dram.detect(bus, log);
   } catch (e) {
-    // o erro vai para a interface no idioma escolhido no app (lido do config.json ao iniciar)
-    busError = e.i18n ? createI18n(langFromConfig(dataDir)).t(e.i18n.key, e.i18n.vars) : e.message;
+    busError = errorText(e);
     log('Erro: ' + e.message);
   }
 
@@ -106,9 +107,9 @@ function runHelper({ dataDir, exe, taskArgs, register, installDriver: setup }) {
           const dimm = dimms.find(x => x.addr === msg.addr);
           if (!dimm || !Array.isArray(msg.rgb)) continue;
           try { dram.setColors(bus, dimm, msg.rgb.slice(0, dimm.leds * 3).map(v => Math.max(0, Math.min(255, v | 0)))); }
-          catch (e) { reply({ type: 'error', addr: dimm.addr, error: e.message }); }
+          catch (e) { reply({ type: 'error', addr: dimm.addr, error: errorText(e) }); }
         } else if (msg.cmd === 'detect') {
-          if (bus.dev) { try { dimms = dram.detect(bus, log); } catch (e) { busError = e.message; } }
+          if (bus.dev) { try { dimms = dram.detect(bus, log); busError = null; } catch (e) { busError = errorText(e); log('Erro: ' + e.message); } }
           hello();
         }
       }

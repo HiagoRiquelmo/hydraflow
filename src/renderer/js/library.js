@@ -1,6 +1,6 @@
 // Partes da biblioteca de mídia usadas por mais de uma tela (Papel de Parede e Watercooler):
 // miniaturas paradas, tamanho em texto, importação e exclusão com aviso de uso.
-import { h, toast, confirmDialog, modal, icon as ico } from './ui.js';
+import { h, toast, confirmDialog, prompt, moreButton, searchBox, requiredName, emptyState, icon as ico } from './ui.js';
 import { t, fmtNumber } from './i18n.js';
 
 /** "230 MB", "1,2 GB" no formato do idioma. */
@@ -82,26 +82,68 @@ export function mediaCard(item, { usage, onClick, menu, active }) {
   return card;
 }
 
-/** Janela para escolher um item (o Watercooler usa para escolher a imagem). onlyImages: sem vídeos. */
-export async function pickFromLibrary({ title, onlyImages = true, current = null, scope } = {}) {
-  let lib = await window.api.library.list(scope);
-  let chosen = null;
-  const grid = h('div', { class: 'lib-grid', style: { width: 'min(860px, 80vw)', maxHeight: '60vh', overflow: 'auto' } });
-  const draw = () => {
-    const items = lib.items.filter(i => !onlyImages || i.kind !== 'video');
-    grid.replaceChildren(...(items.length ? items.map(i => mediaCard(i, { usage: lib.usage, active: i.id === current, onClick: () => { chosen = i.id; dlg.close(true); } }))
-      : [h('div', { class: 'empty' }, t('library.pickEmpty'))]));
-  };
-  const add = h('button', { class: 'btn', onclick: async () => {
-    const r = await window.api.library.import(onlyImages, scope);
-    importToast(r);
-    lib = r; draw();
-    if (r.added.length === 1) { chosen = r.added[0]; dlg.close(true); } // importou um só: já escolhe
-  } }, ico('plus'), t('library.addFromPc'));
-  const body = h('div', { class: 'col' }, h('div', { class: 'row' }, h('span', { class: 'grow dim' }, t('library.pickHint')), add), grid);
-  dropZone(body, r => { lib = r; draw(); }, scope);
-  const dlg = modal(title || t('library.pickTitle'), body, [{ label: t('common.cancel'), value: () => null }]);
-  draw();
-  await dlg;
-  return chosen;
+const KINDS = ['video', 'animated', 'image'];
+
+/**
+ * A biblioteca de uma prateleira (Papel de Parede ou Watercooler): filtros por tipo, busca, espaço ocupado, a grade
+ * e o menu de cada item. A tela diz o que está "em uso", como usar, para onde mover e o texto de vazio.
+ *   scope        'wallpaper' | 'cooler'
+ *   page         elemento que aceita arquivos arrastados
+ *   isActive(lib, item), use(item) → promessa, useLabel, emptyText
+ *   moveTo       { scope, label, done } (o item só oferece se a outra prateleira o aceita)
+ *   onChange(lib) depois de cada carga (a tela pode redesenhar o que depende da lista)
+ * Devolve { el, add, refresh, dispose }.
+ */
+export function libraryPanel({ scope, page, isActive, use, useLabel, emptyText, moveTo, onChange }) {
+  let lib = null, filter = 'all', q = '', disposed = false;
+  const el = h('div');
+  const show = r => { lib = r; render(); onChange?.(lib); };
+  const add = async () => { const r = await window.api.library.import(scope); importToast(r); show(r); };
+  const refresh = async () => show(await window.api.library.list(scope));
+  dropZone(page, show, scope);
+
+  function render() {
+    if (disposed || !lib) return;
+    // só os tipos que a prateleira tem como aceitar (o cooler não tem "Vídeos")
+    const filters = ['all', ...KINDS.filter(k => k !== 'video' || scope !== 'cooler')];
+    const counts = Object.fromEntries(filters.map(f => [f, f === 'all' ? lib.items.length : lib.items.filter(i => i.kind === f).length]));
+    const grid = h('div', { class: 'lib-grid' });
+    el.replaceChildren(h('div', { class: 'toolbar compact', style: { alignItems: 'center' } },
+      h('h3', { style: { margin: 0 } }, t('library.title')),
+      h('div', { class: 'tabs' }, filters.map(f => h('button', { class: `tab ${filter === f ? 'active' : ''}`, 'aria-pressed': String(filter === f),
+        onclick: () => { filter = f; render(); } }, t(`library.filter.${f}`), h('span', { class: 'n' }, counts[f])))),
+      searchBox(q, t('library.search'), v => { q = v; drawGrid(); }),
+      h('span', { class: 'grow' }),
+      h('span', { class: 'dim', title: t('library.storageHint') }, t('library.storage', { n: lib.items.length, size: fmtBytes(lib.totalBytes) })),
+      moreButton([{ label: t('library.openFolder'), action: () => window.api.library.openFolder() }], { cls: 'btn icon ghost', alignRight: true })), grid);
+
+    function drawGrid() {
+      if (!lib.items.length) {
+        grid.replaceChildren(emptyState(t('library.emptyTitle'), emptyText, h('button', { class: 'btn primary', onclick: add }, ico('plus'), t('common.add'))));
+        return;
+      }
+      const ql = q.trim().toLowerCase();
+      const items = lib.items.filter(i => (filter === 'all' || i.kind === filter) && (!ql || i.name.toLowerCase().includes(ql)));
+      if (!items.length) { grid.replaceChildren(emptyState(null, t('library.nothingFound'))); return; }
+      grid.replaceChildren(...items.map(item => {
+        const active = isActive(lib, item);
+        const apply = async () => { if (!active) await use(item); };
+        return mediaCard(item, {
+          usage: lib.usage, active, onClick: apply,
+          menu: moreButton(() => [
+            { label: useLabel, disabled: active, action: apply },
+            item.canGoTo?.includes(moveTo.scope) ? { label: moveTo.label, disabled: active, action: async () => { lib = await window.api.library.move(item.id, scope, moveTo.scope); toast(moveTo.done); render(); } } : null,
+            { label: t('library.rename'), action: async () => { const n = await prompt(t('library.renameTitle'), { value: item.name, validate: requiredName }); if (n) show(await window.api.library.rename(item.id, n, scope)); } },
+            '-',
+            { label: t('library.removeMenu'), action: async () => { const r = await removeItem(item, scope); if (r) show(r); } }
+          ], { cls: 'star more' })
+        });
+      }));
+    }
+    drawGrid();
+  }
+
+  const offLib = window.api.library.onChanged(refresh); // entrou mídia que vem com o app
+  refresh();
+  return { el, add, refresh, dispose: () => { disposed = true; offLib(); } };
 }

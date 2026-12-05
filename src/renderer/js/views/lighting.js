@@ -74,10 +74,13 @@ export function renderLighting(root, opts = {}) {
       : tm.active ? (pl ? t('lighting.nextInPlaylist', { time: fmtTime(pb.timerRemainingMs()), playlist: pl.name }) : t('lighting.nextIn', { time: fmtTime(pb.timerRemainingMs()) }))
       : fx ? t('lighting.by', { publisher: fx.publisher }) : '';
     const icon = app.store.canvasPaused ? 'play' : 'pauseSolid';
-    if (pPlay.dataset.icon !== icon) { pPlay.dataset.icon = icon; pPlay.replaceChildren(ico(icon, 'fill')); } // 'timertick' chama a cada 1 s
+    if (pPlay.dataset.icon !== icon) { pPlay.dataset.icon = icon; pPlay.replaceChildren(ico(icon, 'fill')); } // chamado a cada 1 s com a troca ligada
     pShuffle.classList.toggle('on', !!tm.shuffle);
   }
-  for (const e of ['effect', 'timer', 'timertick', 'paused']) sub(e, renderPlayer);
+  for (const e of ['effect', 'timer', 'paused']) sub(e, renderPlayer);
+  // contagem regressiva da troca automática: só enquanto a aba está aberta e a troca ligada
+  const countdown = setInterval(() => { if (app.store.timer.active) { renderPlayer(); renderEffectSide.tick?.(); } }, 1000);
+  subs.push(() => clearInterval(countdown));
   renderPlayer();
 
   const img = ctx.createImageData(CANVAS_W, CANVAS_H);
@@ -204,16 +207,42 @@ export function renderLighting(root, opts = {}) {
     } else renderEffectBelow.drawConsole = null;
   }
 
-  // Ações rápidas acima do Brilho (2.1): "Gravar no hardware" à esquerda e "Salvar preset" à direita, só os botões
-  // (a explicação de cada um aparece ao passar o mouse). Sem efeito tocando, os dois ficam desativados.
-  async function savePresetFlow(fx) {
-    const name = await prompt(t('lighting.savePreset'), { label: t('lighting.presetName'), placeholder: t('lighting.presetPlaceholder'), validate: requiredName });
-    if (name) { pb.savePreset(fx, name); toast(t('lighting.presetSaved')); renderEffectSide(); }
+  // Ações rápidas acima do Brilho: "Gravar no hardware" e "Preset". O pop-up de Preset concentra tudo dos presets
+  // do efeito (salvar os ajustes atuais, aplicar, excluir) e o "Restaurar padrão".
+  function presetDialog(fx) {
+    const input = h('input', { class: 'input grow', placeholder: t('lighting.presetPlaceholder'), 'aria-label': t('lighting.presetName'), autocomplete: 'off' });
+    const err = h('div', { class: 'dim', role: 'alert', style: { color: 'var(--danger)', minHeight: '16px' } });
+    const list = h('div', { class: 'preset-list' });
+    const drawList = () => {
+      const names = Object.keys(pb.presetsFor(fx));
+      list.replaceChildren(...(names.length ? names.map(n => h('div', { class: 'preset-row' },
+        h('button', { class: 'btn sm ghost grow preset-apply', title: t('lighting.presetApplyHint'), onclick: () => { pb.applyPreset(fx, n); toast(t('lighting.presetApplied', { name: n })); } }, n),
+        h('button', { class: 'btn sm ghost icon', title: t('lighting.deleteNamed', { name: n }), 'aria-label': t('lighting.deleteNamed', { name: n }), onclick: async () => {
+          if (await confirmDialog(t('lighting.deletePreset'), t('lighting.deletePresetText', { name: n }), t('common.delete'), true)) { pb.deletePreset(fx, n); drawList(); }
+        } }, ico('trash'))))
+        : [h('div', { class: 'dim' }, t('lighting.noPresets'))]));
+    };
+    const save = async () => {
+      const name = input.value.trim(), e = requiredName(name);
+      if (e) { err.textContent = e; input.focus(); return; }
+      if (name in pb.presetsFor(fx) && !await confirmDialog(t('lighting.presetExistsTitle'), t('lighting.presetExistsText', { name }), t('lighting.presetReplace'))) return;
+      pb.savePreset(fx, name); toast(t('lighting.presetSaved'));
+      input.value = ''; err.textContent = ''; drawList();
+    };
+    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); save(); } };
+    drawList();
+    const body = h('div', { class: 'col', style: { width: '420px' } },
+      h('div', { class: 'dim' }, t('lighting.presetsHint')),
+      h('div', { class: 'row' }, input, h('button', { class: 'btn primary', onclick: save }, ico('plus'), t('common.save'))), err,
+      h('h3', { style: { margin: '4px 0 0' } }, t('lighting.presets')), list);
+    return modal(t('lighting.presetButton'), body, [
+      { label: t('lighting.resetButton'), value: () => { pb.resetEffectParams(fx); toast(t('lighting.resetDone')); return undefined; } },
+      { label: t('common.close'), primary: true }]);
   }
   function quickActions(fx) {
     return h('div', { class: 'lt-actions' },
       h('button', { class: 'btn sm', title: t('hwsave.buttonHint'), disabled: !fx, onclick: hardwareSaveDialog }, ico('download'), t('hwsave.storeButton')),
-      h('button', { class: 'btn sm', title: t('lighting.presetsHint'), disabled: !fx, onclick: () => fx && savePresetFlow(fx) }, ico('plus'), t('lighting.savePreset')));
+      h('button', { class: 'btn sm', title: t('lighting.presetsHint'), disabled: !fx, onclick: () => fx && presetDialog(fx) }, ico('plus'), t('lighting.presetButton')));
   }
 
   function renderEffectSide() {
@@ -234,20 +263,7 @@ export function renderLighting(root, opts = {}) {
         paramsPanel.append(paramControl(p, params[p.property], v => { pb.setEffectParam(fx, p.property, v); if (p.property === 'react') renderEffectSide(); }, fxScope(fx)));
       }
 
-      const presets = pb.presetsFor(fx);
-      const names = Object.keys(presets);
-      const presetSel = h('select', { class: 'input grow' }, h('option', { value: '' }, names.length ? t('lighting.pickPreset') : t('lighting.noPresets')), names.map(n => h('option', { value: n }, n)));
-      presetSel.onchange = () => { if (presetSel.value) { pb.applyPreset(fx, presetSel.value); toast(t('lighting.presetApplied', { name: presetSel.value })); } };
-      const presetPanel = h('div', { class: 'panel col' }, h('h3', {}, t('lighting.presets')),
-        h('div', { class: 'row' }, presetSel,
-          moreButton(() => [
-            { label: presetSel.value ? t('lighting.deleteNamed', { name: presetSel.value }) : t('lighting.deletePresetPick'), disabled: !presetSel.value, action: async () => {
-              const n = presetSel.value;
-              if (await confirmDialog(t('lighting.deletePreset'), t('lighting.deletePresetText', { name: n }), t('common.delete'), true)) { pb.deletePreset(fx, n); renderEffectSide(); }
-            } },
-            { label: t('lighting.resetDefaults'), action: async () => { if (await confirmDialog(t('lighting.resetTitle'), t('lighting.resetText'))) pb.resetEffectParams(fx); } }])),
-        h('div', { class: 'dim' }, t('lighting.presetsHint')));
-      side.append(paramsPanel, presetPanel);
+      side.append(paramsPanel);
     }
 
     const tm = app.store.timer;
@@ -276,7 +292,6 @@ export function renderLighting(root, opts = {}) {
 
   sub('effect', () => { syncLofi(); if (tab === 'effects') { renderEffectBelow(); renderEffectSide(); } });
   sub('timer', () => { if (tab === 'effects') renderEffectSide(); });
-  sub('timertick', () => renderEffectSide.tick?.());
   sub('fxconsole', () => renderEffectBelow.drawConsole?.());
 
   function renderLayoutSide() {

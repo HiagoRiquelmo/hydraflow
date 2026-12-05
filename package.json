@@ -1,7 +1,7 @@
 {
   "name": "hydraflow",
   "productName": "Hydraflow",
-  "version": "2.1.0",
+  "version": "26.12.4",
   "description": "Controle de iluminação RGB: efeitos, layouts, dispositivos, biblioteca e explorar.",
   "author": "Hydraflow",
   "main": "src/main/main.js",
@@ -91,6 +91,10 @@
       {
         "from": "build/pawnio",
         "to": "pawnio"
+      },
+      {
+        "from": "build/biblioteca-inicial",
+        "to": "biblioteca-inicial"
       }
     ]
   },

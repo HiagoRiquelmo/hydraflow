@@ -42,7 +42,7 @@ class SmbusBus {
   }
 
   locked(fn) {
-    if (!this.mutex.lock(500)) throw new Error('SMBus ocupado por outro programa');
+    if (!this.mutex.lock(500)) throw Object.assign(new Error('SMBus busy (another program holds the bus)'), { i18n: { key: 'ram.busBusy' } });
     try { return fn(); } finally { this.mutex.unlock(); }
   }
 
@@ -52,9 +52,9 @@ class SmbusBus {
     return this.dev.execute('ioctl_smbus_xfer', input, 5);
   }
 
+  /** -1 = ninguém respondeu nesse endereço. Barramento ocupado por outro programa é erro (sobe): não é "sem memória". */
   readByteData(addr, reg) {
-    try { return Number(this.locked(() => this.xfer(addr, READ, reg, PROTO.BYTE_DATA))[0] & 0xFFn); }
-    catch { return -1; }
+    return this.locked(() => { try { return Number(this.xfer(addr, READ, reg, PROTO.BYTE_DATA)[0] & 0xFFn); } catch { return -1; } });
   }
 
   writeByteData(addr, reg, value) {

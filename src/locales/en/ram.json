@@ -19,5 +19,6 @@
   "driverDenied": "Access to the driver denied (administrator permission required)",
   "driverOpen": "Failed to open PawnIO (error {code})",
   "moduleRefused": "Module refused by the driver (error {code})",
-  "dimmName": "{name} · stick {n}"
+  "dimmName": "{name} · stick {n}",
+  "busBusy": "The memory bus is busy with another program (close iCUE, SignalRGB or OpenRGB and click Search again)."
 }

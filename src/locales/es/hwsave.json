@@ -1,5 +1,4 @@
 {
-  "button": "Guardar en el dispositivo",
   "buttonHint": "Guarda el efecto en la memoria del propio hardware, para que siga funcionando después de cerrar Hydraflow",
   "title": "Guardar en el dispositivo",
   "intro": "Guarda en la memoria del propio hardware lo que se está reproduciendo ahora. Sigue funcionando con Hydraflow cerrado y después de apagar el PC. Solo se pueden marcar los dispositivos que tienen esa memoria y una forma conocida de escribirla.",
@@ -19,6 +18,5 @@
   "failed": "{name}: {error}",
   "pickOne": "Elige al menos un dispositivo",
   "warning": "Guardar reemplaza lo que había en el dispositivo. En la placa ASUS, \"Al cerrar la aplicación\" pasa a ser \"Guardado en el dispositivo\".",
-  "panelTitle": "Guardar en el dispositivo",
-  "storeButton": "Guardar en el hardware"
+  "storeButton": "Guardar"
 }

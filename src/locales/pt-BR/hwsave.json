@@ -1,5 +1,4 @@
 {
-  "button": "Salvar no dispositivo",
   "buttonHint": "Grava o efeito na memória do próprio hardware, para continuar depois que o Hydraflow fecha",
   "title": "Salvar no dispositivo",
   "intro": "Grava na memória do próprio hardware o que está tocando agora. Continua funcionando com o Hydraflow fechado e depois de desligar o PC. Só aparecem marcados os dispositivos que têm essa memória e um jeito conhecido de gravar.",
@@ -19,6 +18,5 @@
   "failed": "{name}: {error}",
   "pickOne": "Escolha pelo menos um dispositivo",
   "warning": "A gravação substitui o que estava salvo no dispositivo. Para a placa ASUS, \"Ao fechar o app\" passa a ser \"Gravado no dispositivo\".",
-  "panelTitle": "Salvar no dispositivo",
-  "storeButton": "Gravar no hardware"
+  "storeButton": "Gravar"
 }

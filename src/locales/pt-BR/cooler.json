@@ -1,11 +1,9 @@
 {
   "title": "Watercooler",
-  "subtitle": "Uma imagem ou GIF animado na tela do seu watercooler. As imagens daqui são só do cooler (os papéis de parede ficam na aba Papel de Parede). Arraste arquivos para cá para adicionar.",
+  "subtitle": "Uma imagem ou GIF animado na tela do seu watercooler. Arraste arquivos para cá para adicionar.",
   "preview": "Prévia da tela",
   "chosenImage": "Imagem escolhida",
   "noImage": "Nenhuma imagem",
-  "changeImage": "Trocar imagem",
-  "pickImage": "Escolher imagem ou GIF",
   "rotate": "Girar 90°",
   "fitCover": "Preencher",
   "fitContain": "Mostrar inteira",

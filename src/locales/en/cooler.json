@@ -1,11 +1,9 @@
 {
   "title": "Liquid Cooler",
-  "subtitle": "An image or animated GIF on your liquid cooler's screen. The images here are only for the cooler (wallpapers live in the Wallpaper tab). Drag files here to add them.",
+  "subtitle": "An image or animated GIF on your liquid cooler's screen. Drag files here to add them.",
   "preview": "Screen preview",
   "chosenImage": "Chosen image",
   "noImage": "No image",
-  "changeImage": "Change image",
-  "pickImage": "Choose an image or GIF",
   "rotate": "Rotate 90°",
   "fitCover": "Fill",
   "fitContain": "Show whole",

@@ -191,7 +191,6 @@ class HidPort {
 }
 
 // ---------- detecção ----------
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
  * Identificadores USB das telas Gamdias. O mesmo modelo pode aparecer como porta serial (CDC: o AURA GL360 deste PC

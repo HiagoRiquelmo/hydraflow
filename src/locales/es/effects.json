@@ -30,7 +30,7 @@
   "allCategories": "Todas las categorías",
   "noFavorites": "Aún no hay favoritos — toca la estrella de un efecto.",
   "nothingFound": "No se encontró nada.",
-  "moreInDiscover": "Hay más efectos esperando en Descubrir — descarga uno a uno o todos a la vez.",
+  "moreInDiscover": "Descarga uno a la vez o todos a la vez. Después solo haz clic en uno para aplicarlo a tus dispositivos.",
   "openDiscover": "Abrir Descubrir",
   "needName": "Escribe un nombre",
   "name": "Nombre",
@@ -72,5 +72,6 @@
   "uninstall": "Desinstalar",
   "uninstallText": "¿Desinstalar \"{name}\"? Vuelve a Descubrir, donde puedes instalarlo de nuevo cuando quieras.",
   "uninstalled": "\"{name}\" desinstalado — está en Descubrir",
-  "alreadyImported": "Ese efecto ya está en Descubrir"
+  "alreadyImported": "Ese efecto ya está en Descubrir",
+  "moreTitle": "Más efectos en Descubrir"
 }

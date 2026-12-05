@@ -1,6 +1,5 @@
 {
   "title": "Fondo de Pantalla",
-  "addFiles": "Añadir a la biblioteca",
   "subtitle": "Imágenes animadas y vídeos como fondo del escritorio, detrás de los iconos. Todo lo que añades se guarda en la biblioteca de Hydraflow. Arrastra archivos aquí para añadirlos.",
   "enabled": "Fondo de pantalla animado",
   "enabledLabel": "Activar el fondo de pantalla animado",
@@ -12,7 +11,6 @@
   "pauseFullscreen": "Pausar en juegos y pantalla completa",
   "pauseMaximized": "Pausar detrás de ventanas maximizadas",
   "pauseMaximizedHint": "Ahorra CPU y GPU mientras el fondo está oculto. El último fotograma sigue en pantalla.",
-  "emptyTitle": "La biblioteca está vacía",
   "emptyText": "Añade GIFs, imágenes (PNG, JPG, WebP) o videos (MP4, WebM) — con el botón o arrastrándolos aquí. Después solo tienes que hacer clic en uno para ponerlo en el escritorio.",
   "applied": "Fondo de pantalla aplicado"
 }

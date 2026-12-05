@@ -13,6 +13,7 @@ const SPEED_KHZ = 100;
 const ADAPTER_INFO_SIZE = 1572;   // AdapterInfo (Windows): 2 int + 256 + 4 int + 2×256 + 2 int + 3×256 + int
 const OFF = { index: 4, bus: 264, vendor: 276, pnp: 1312 };
 const AMD_VENDOR = 0x1002;
+const ASIC_INTEGRATED = 1 << 1;   // ADL_ASIC_INTEGRATED (adl_defines.h): vídeo do processador, não é placa
 
 let api = null;
 function load() {
@@ -33,6 +34,8 @@ function load() {
       info: lib.func('int __stdcall ADL2_Adapter_AdapterInfo_Get(void *ctx, _Inout_ uint8_t *info, int size)'),
       i2c: lib.func('int __stdcall ADL2_Display_WriteAndReadI2C(void *ctx, int adapter, _Inout_ HfADLI2C *req)')
     };
+    // opcional (drivers antigos podem não ter): sem ela, tudo conta como placa dedicada
+    try { f.asic = lib.func('int __stdcall ADL2_Adapter_ASICFamilyType_Get(void *ctx, int adapter, _Out_ int *types, _Out_ int *valids)'); } catch {}
     const ctx = [null];
     if (f.create(alloc, 1, ctx) !== ADL_OK || !ctx[0]) { api = false; return api; }
     api = { ...f, ctx: ctx[0], I2C };
@@ -58,12 +61,20 @@ function listAdapters() {
     const m = pnp.match(/VEN_([0-9A-F]{4}).*DEV_([0-9A-F]{4}).*SUBSYS_([0-9A-F]{4})([0-9A-F]{4})/i);
     if (!m || parseInt(m[1], 16) !== AMD_VENDOR) continue;
     seenBus.add(bus);
+    const adapter = buf.readInt32LE(o + OFF.index);
     out.push({
-      adapter: buf.readInt32LE(o + OFF.index), bus,
+      adapter, bus, integrated: isIntegrated(a, adapter),
       vendor: AMD_VENDOR, dev: parseInt(m[2], 16), subDevice: parseInt(m[3], 16), subVendor: parseInt(m[4], 16), pnp
     });
   }
   return out;
+}
+
+function isIntegrated(a, adapter) {
+  if (!a.asic) return false;
+  const types = [0], valids = [0];
+  try { return a.asic(a.ctx, adapter, types, valids) === ADL_OK && !!(types[0] & valids[0] & ASIC_INTEGRATED); }
+  catch { return false; }
 }
 
 /**

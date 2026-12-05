@@ -1,7 +1,7 @@
 // Mostra o arquivo escolhido (vídeo em loop, sem som, ou imagem animada) cobrindo o monitor.
 const q = new URLSearchParams(location.search);
 const src = q.get('src') || '';
-const isVideo = /\.(mp4|webm|mov|m4v|mkv)$/i.test(src);
+const isVideo = q.get('video') === '1'; // o app decide (src/main/library.js), não a extensão aqui
 const fit = { contain: 'contain', fill: 'fill' }[q.get('fit')] || 'cover';
 const el = document.createElement(isVideo ? 'video' : 'img');
 el.id = 'm';

@@ -404,3 +404,43 @@ comando proibido recusado, todas as abas, editor de layout, console de dispositi
 - Sintaxe de todos os arquivos, `npm run check` e o app rodando: mesmos 4 dispositivos de antes (ASUS, Wooting, 2 pentes de RAM via o novo cliente), quadros e cores chegando aos itens de layout, sem erros no console.
 - Fluxos testados no app: navegação, Descobrir (com `effectId`), prévia, `prompt` com Enter e validação, `modal().close()`, detalhe de dispositivo (componentes e diagnóstico), modo Layout.
 - Não testado: ativação da RAM do zero (driver, módulo e permissão), importar efeito pelo diálogo de arquivo, OpenRGB conectado (não está instalado aqui).
+
+# Passagem 26.12.4
+
+## Bugs corrigidos
+- Nova busca de dispositivos (10/30/60 s depois do boot e ao desbloquear) chamava o `Shutdown` dos plugins: no ASUS isso
+  grava a flash da placa, no Wooting manda reset. Agora a busca só fecha as conexões; `Shutdown` fica para sair/suspender.
+- RAM: um erro passageiro ficava na tela para sempre; barramento SMBus ocupado agora aparece traduzido (`ram.busBusy`).
+- Placa AMD era sondada de novo a cada busca; vários `pulse` deixavam timers soltos; "Salvar no hardware" sem quadro
+  gravava preto.
+- Cooler: a imagem era montada em 480×480 para qualquer tela (BOREAS é 272×480); um erro de IPC ou GIF corrompido
+  matava o laço de envio calado. Agora usa o tamanho da tela conectada e tenta de novo em 5 s.
+- Embaralhar com a playlist só com o mesmo efeito repetido travava a janela (laço infinito).
+- Salvar preset com nome que já existe substituía sem perguntar.
+- Dois pedidos de captura seguidos: o primeiro caía em "sem resposta".
+- `installed.json` do Descobrir era gravado direto (app fechando no meio = arquivo cortado) e um arquivo ilegível
+  derrubava a lista; caminhos comparados com maiúsculas/minúsculas em `idForFile`.
+- `scripts/check.js` lia linhas com `\r` (CRLF) e acusava 7 falhas falsas.
+
+## Desempenho
+- Busca USB assíncrona (`HID.devicesAsync`): o motor não trava mais ~94 ms a cada busca.
+- O motor só marca para reenvio o dispositivo cujo quadro mudou (mais um reenvio a cada 900 ms para manter o
+  controle); GPU e RAM respeitam essa marca.
+- Papel de parede em vídeo maior que o monitor toca uma cópia na resolução do monitor (`src/main/videoFit.js`, Media
+  Foundation do Windows): 4K num monitor 1080p, 203 MB → 63 MB.
+- A mídia que vem com o app entra depois do papel de parede começar; troca automática na hora exata (setTimeout).
+
+## Limpeza (untangle)
+- Regras das prateleiras (o que o Liquid Cooler aceita, o que é vídeo) só em `src/main/library.js` (`accepts`,
+  `scopeOf`, `isMp4`, `kindOf`); antes estavam repetidas em 7 lugares do principal, das telas e do papel de parede.
+- Um `libraryPanel` para Papel de Parede e Watercooler (antes duas cópias de ~70 linhas); `emptyState` em `ui.js`.
+- `src/common/files.js`: `samePath`, `readJson`, `writeJson` (antes copiados em biblioteca, Descobrir e RAM).
+- Removidos: `pickFromLibrary` e o parâmetro `onlyImages`, painel Presets antigo, `sleep` sem uso, comentários
+  obsoletos e textos de tradução sem uso.
+
+## Verificação
+- `npm run check`, testes automáticos no app (todas as abas, todos os efeitos e parâmetros, presets e restaurar
+  padrão, favoritos, próximo/anterior, playlist e troca automática medida em 5,03 s, idiomas, biblioteca: importar,
+  filtros, busca, usar, mover, renomear, excluir, vídeo recusado no cooler), sem erros no console.
+- Hardware real: ASUS e Wooting encontrados e rodando, continuam rodando depois de uma nova busca.
+- Não testado no hardware: RAM (a permissão dela vale só para o app instalado) e AMD (não há placa AMD aqui).

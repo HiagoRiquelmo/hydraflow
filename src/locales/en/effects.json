@@ -30,7 +30,7 @@
   "allCategories": "All categories",
   "noFavorites": "No favorites yet — tap the star on an effect.",
   "nothingFound": "Nothing found.",
-  "moreInDiscover": "More effects are waiting in Discover — download one at a time or all at once.",
+  "moreInDiscover": "Download one at a time or all at once. Then just click one to apply it to your devices.",
   "openDiscover": "Open Discover",
   "needName": "Enter a name",
   "name": "Name",
@@ -72,5 +72,6 @@
   "uninstall": "Uninstall",
   "uninstallText": "Uninstall \"{name}\"? It goes back to Discover, where you can install it again anytime.",
   "uninstalled": "\"{name}\" uninstalled — it's in Discover",
-  "alreadyImported": "That effect is already in Discover"
+  "alreadyImported": "That effect is already in Discover",
+  "moreTitle": "More effects in Discover"
 }

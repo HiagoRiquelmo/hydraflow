@@ -65,6 +65,7 @@ function create(ctx) {
     hardwareSave: () => ({ supported: true, modes: Object.keys(FX) }),
     async save(rt, mode) {
       const colors = sampleLeds(state.frames[rt.id]?.device, rt.desc.ledPositions);
+      if (!colors.length) return { ok: false, error: t('engine.saveNoFrame') }; // sem cores ainda: não grava preto
       const avg = [0, 1, 2].map(k => Math.round(colors.reduce((a, c) => a + c[k], 0) / Math.max(1, colors.length)));
       await post(rt.cfg.host, '/json/state', { on: true, seg: [{ id: 0, fx: FX[mode] ?? 0, sx: 128, col: [avg, [0, 0, 0], [0, 0, 0]] }] });
       await post(rt.cfg.host, '/json/state', { psave: PRESET, n: 'Hydraflow', ib: true, sb: true }); // grava o estado acima no preset

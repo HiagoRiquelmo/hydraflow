@@ -32,6 +32,7 @@ contextBridge.exposeInMainWorld('api', {
   },
   onTray: listen('tray'),
   onBackground: listen('window:background', (_, bg) => !!bg),
+  onVerse: listen('window:verse'), // a janela voltou (restaurada ou aberta da bandeja): versículo novo
   components: {
     list: () => ipcRenderer.invoke('components:list')
   },
@@ -81,13 +82,14 @@ contextBridge.exposeInMainWorld('api', {
   // scope: prateleira da aba ('wallpaper' ou 'cooler'); sem scope, a biblioteca inteira
   library: {
     list: scope => ipcRenderer.invoke('library:list', scope),
-    import: (onlyImages, scope) => ipcRenderer.invoke('library:import', !!onlyImages, scope),
+    import: scope => ipcRenderer.invoke('library:import', scope),
     importPaths: (paths, scope) => ipcRenderer.invoke('library:importPaths', paths, scope),
     remove: (id, force, scope) => ipcRenderer.invoke('library:remove', id, !!force, scope),
     rename: (id, name, scope) => ipcRenderer.invoke('library:rename', id, name, scope),
     move: (id, from, to) => ipcRenderer.invoke('library:move', id, from, to),
     thumb: id => ipcRenderer.invoke('library:thumb', id), // URL da miniatura (gera se faltar)
     openFolder: () => ipcRenderer.invoke('library:openFolder'),
+    onChanged: listen('library:changed'), // entrou mídia que vem com o app: a aba recarrega a lista
     /** Caminho no disco de um arquivo arrastado para a janela (File do evento de soltar). */
     pathForFile: file => webUtils.getPathForFile(file)
   },

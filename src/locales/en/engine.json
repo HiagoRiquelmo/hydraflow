@@ -10,5 +10,6 @@
   "saveUnsupported": "This device can't store effects in its own memory",
   "saveFailed": "Saving failed",
   "wledStrip": "WLED strip ({host})",
-  "wledProvider": "WLED (network)"
+  "wledProvider": "WLED (network)",
+  "saveNoFrame": "There are no effect colors to save yet. Try again in a few seconds."
 }

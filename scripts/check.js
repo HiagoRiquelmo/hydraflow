@@ -122,8 +122,9 @@ console.log(`Efeitos: ${effects.length}`);
   }
   // texto fixo: string com acento do português dentro do código da janela (comentários e console ignorados)
   const leftovers = [];
-  for (const f of srcFiles.filter(f => /renderer[\\/]js/.test(f))) {
-    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+  // verses.js já traz o texto nos três idiomas (dado, não interface)
+  for (const f of srcFiles.filter(f => /renderer[\\/]js/.test(f) && !/verses\.js$/.test(f))) {
+    fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((line, i) => {
       if (/i18n-dado/.test(line)) return; // valor guardado (sempre o mesmo em qualquer idioma), traduzido só ao mostrar
       const code = line.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '');
       if (/console\.|^\s*\*/.test(code)) return;

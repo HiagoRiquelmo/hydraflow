@@ -37,22 +37,28 @@ function create(ctx) {
     try { amd = amd || require('../gpu/amdAdl'); amdCtl = amdCtl || require('../gpu/amdControllers'); adapters = amd.listAdapters(); }
     catch (e) { console.error('GPU AMD:', e.message); }
     for (const ad of adapters) {
+      // vídeo integrado do processador: não é placa nem tem LEDs, então não aparece em Dispositivos
+      if (ad.integrated) continue;
       const hex = n => n.toString(16).padStart(4, '0');
       const candidates = AMD_CARDS.filter(c => c.dev === ad.dev && c.subVendor === ad.subVendor && c.subDevice === ad.subDevice);
       let card = null, bus = null;
-      for (const c of candidates) {
+      const id = deviceId('gpu', 'amd', hex(ad.subVendor) + hex(ad.subDevice), hex(ad.dev));
+      const known = amdControllers.get(id);
+      if (known) { card = known.card; bus = known.bus; } // já confirmada: nova busca não sonda o chip de novo (há sondas que escrevem)
+      else for (const c of candidates) {
         bus = amd.bus(ad.adapter);
         // confirma o chip (assinatura/resposta) antes de qualquer escrita
-        try { if (amdCtl.FAMILIES[c.family].verify(bus, c.addr)) { card = c; break; } } catch {}
+        try { if (amdCtl.FAMILIES[c.family].verify(bus, c.addr)) { card = c; break; } }
+        catch (e) { console.error(`GPU AMD ${c.name}: sonda falhou: ${e.message}`); }
       }
       info.push({ name: card?.name || `AMD Radeon (${hex(ad.dev)})`, vendor: 'amd', zones: card ? amdCtl.FAMILIES[card.family].leds : 0, subsystem: `${hex(ad.subVendor)}:${hex(ad.subDevice)}`, known: candidates.length > 0 });
       if (!card) {
         if (candidates.length) console.error(`GPU AMD ${hex(ad.dev)} ${hex(ad.subVendor)}:${hex(ad.subDevice)}: modelo conhecido, mas o chip de LEDs não respondeu`);
         continue;
       }
-      const id = deviceId('gpu', 'amd', hex(ad.subVendor) + hex(ad.subDevice), hex(ad.dev)), on = ctx.isEnabled(id);
-      let ctl = amdControllers.get(id);
-      if (!ctl) { ctl = amdCtl.controller(bus, card); amdControllers.set(id, ctl); }
+      const on = ctx.isEnabled(id);
+      let ctl = known?.ctl;
+      if (!ctl) { ctl = amdCtl.controller(bus, card); amdControllers.set(id, { ctl, card, bus }); }
       const rt = {
         id, provider: 'gpu', vendor: 'amd', amd: { card, adapter: ad, ctl }, enabled: on, status: on ? 'running' : 'disabled', error: null, fresh: true,
         desc: lineDescriptor({ name: card.name, ledNames: amdLedNames(ctl), deviceType: 'gpu', publisher: card.name.split(' ')[0], scale: 6 })
@@ -87,7 +93,8 @@ function create(ctx) {
     render(now) {
       if (!due(now)) return;
       for (const rt of mine()) {
-        if (rt.status !== 'running') continue;
+        if (rt.status !== 'running' || !rt.fresh) continue; // só com quadro novo (ou reenvio de 1 s, que changed descarta)
+        rt.fresh = false;
         const colors = sampleLeds(state.frames[rt.id]?.device, rt.desc.ledPositions);
         if (!colors.length || !sent.changed(rt.id, colors)) continue;
         if (rt.vendor === 'amd') rt.amd.ctl.set(colors); else writeNvidia(rt, colors);
@@ -109,7 +116,9 @@ function create(ctx) {
     // NVIDIA: zonas com bDefault (o padrão da placa). AMD: os chips têm "salvar", mas gastam a flash — não usado.
     hardwareSave: rt => (rt.vendor === 'amd' ? { supported: false, reason: 'gpu' } : { supported: true, modes: ['static'] }),
     async save(rt) {
-      return writeNvidia(rt, sampleLeds(state.frames[rt.id]?.device, rt.desc.ledPositions), { persist: true }) ? { ok: true } : { ok: false, error: t('engine.gpuWriteFailed') };
+      const colors = sampleLeds(state.frames[rt.id]?.device, rt.desc.ledPositions);
+      if (!colors.length) return { ok: false, error: t('engine.saveNoFrame') }; // sem cores ainda: não grava preto na placa
+      return writeNvidia(rt, colors, { persist: true }) ? { ok: true } : { ok: false, error: t('engine.gpuWriteFailed') };
     },
     relabel() { for (const rt of mine()) rt.desc.ledNames = rt.vendor === 'nvidia' ? zoneNames(rt.gpu) : amdLedNames(rt.amd.ctl); }
   };

@@ -16,15 +16,17 @@ function create(ctx) {
   const SMALL = 3, SMALL_REFRESH_MS = 300;
   const last = new Map(); // id → { rgb, at } última gravação
   const sent = {
+    /** 'send' | 'same' (nada a fazer) | 'wait' (diferença pequena: regrava quando os 300 ms passarem) */
     worth(id, rgb, now) {
       const prev = last.get(id);
       if (prev && prev.rgb.length === rgb.length) {
         let max = 0;
         for (let i = 0; i < rgb.length; i++) { const d = Math.abs(rgb[i] - prev.rgb[i]); if (d > max) max = d; }
-        if (max === 0 || (max <= SMALL && now - prev.at < SMALL_REFRESH_MS)) return false;
+        if (max === 0) return 'same';
+        if (max <= SMALL && now - prev.at < SMALL_REFRESH_MS) return 'wait';
       }
       last.set(id, { rgb, at: now });
-      return true;
+      return 'send';
     },
     forget(id) { if (id === undefined) last.clear(); else last.delete(id); }
   };
@@ -37,7 +39,7 @@ function create(ctx) {
     sent.forget(); // pentes redetectados podem ter voltado ao estado de fábrica: reenviar tudo
     (m.dimms || []).forEach((d, i) => {
       const id = idOf(d.addr), enabled = ctx.isEnabled(id);
-      const rt = { id, provider: 'ram', dimm: d, dimmIndex: i, enabled, status: enabled ? 'running' : 'disabled', error: null };
+      const rt = { id, provider: 'ram', dimm: d, dimmIndex: i, enabled, status: enabled ? 'running' : 'disabled', error: null, fresh: true };
       rt.desc = lineDescriptor({ name: nameOf(rt), ledNames: ledNames(d.leds), vertical: true, deviceType: 'ram', publisher: 'Hydraflow', scale: 8 });
       state.devices.set(id, rt);
     });
@@ -52,7 +54,7 @@ function create(ctx) {
         if (m.type === 'hello') hello(m);
         else if (m.type === 'error') {
           const rt = state.devices.get(idOf(m.addr));
-          if (rt) { rt.error = m.error; ctx.publish(rt); }
+          if (rt) { rt.errorAt = Date.now(); if (rt.error !== m.error) { rt.error = m.error; ctx.publish(rt); } }
         }
       },
       onClose: () => {
@@ -78,12 +80,16 @@ function create(ctx) {
     render(now) {
       if (!client || !due(now)) return;
       for (const rt of mine()) {
-        if (rt.status !== 'running') continue;
+        if (rt.status !== 'running' || !rt.fresh) continue;
         const colors = sampleLeds(state.frames[rt.id]?.device, rt.desc.ledPositions);
         if (!colors.length) continue;
         const rgb = colors.flat();
-        if (!sent.worth(rt.id, rgb, now)) continue; // só envia quando muda de forma visível (SMBus é lento)
+        const w = sent.worth(rt.id, rgb, now); // só envia quando muda de forma visível (SMBus é lento)
+        rt.fresh = w === 'wait';
+        if (w !== 'send') continue;
         client.send({ cmd: 'colors', addr: rt.dimm.addr, rgb });
+        // o auxiliar só avisa quando falha: erro que não se repetiu em 3 s de envios já passou
+        if (rt.error && now - rt.errorAt > 3000) { rt.error = null; ctx.publish(rt); }
       }
     },
     publish: rt => ({

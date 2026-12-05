@@ -4,7 +4,6 @@
 // O processo principal descarta quadros quando não há cooler conectado (e procura de novo a cada 15 s).
 import { app, on, emit } from './state.js';
 
-const SIZE = 480;
 let gen = 0; // cada reinício invalida o laço anterior
 
 async function decode(bytes, file) {
@@ -21,11 +20,14 @@ async function decode(bytes, file) {
 }
 
 function draw(ctx, img, cfg) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
   const w = img.displayWidth || img.width, hgt = img.displayHeight || img.height;
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SIZE, SIZE);
-  const s = cfg.fit === 'contain' ? Math.min(SIZE / w, SIZE / hgt) : Math.max(SIZE / w, SIZE / hgt);
+  // girada de lado (90°/270°): a imagem ocupa a tela com largura e altura trocadas
+  const side = Math.abs(((cfg.rotation || 0) % 180)) === 90, bw = side ? H : W, bh = side ? W : H;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const s = cfg.fit === 'contain' ? Math.min(bw / w, bh / hgt) : Math.max(bw / w, bh / hgt);
   ctx.save();
-  ctx.translate(SIZE / 2, SIZE / 2);
+  ctx.translate(W / 2, H / 2);
   ctx.rotate((cfg.rotation || 0) * Math.PI / 180);
   ctx.drawImage(img, -w * s / 2, -hgt * s / 2, w * s, hgt * s);
   ctx.restore();
@@ -48,16 +50,27 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function restartCoolerStream() {
   const my = ++gen;
+  try { await stream(my); }
+  catch (e) {
+    // IPC que falhou ou quadro de GIF corrompido: o laço não pode morrer calado; tenta de novo em 5 s
+    console.warn('Watercooler:', e?.message || e);
+    if (my === gen) { await wait(5000); if (my === gen) restartCoolerStream(); }
+  }
+}
+
+async function stream(my) {
   const cfg = app.store.cooler || {};
   if (!cfg.enabled || !cfg.image) return;
   // nada é decodificado nem codificado enquanto não há cooler (ready() é barato: o principal só procura de fato a
-  // cada 15 s a 2 min, ou 3 s depois de uma queda)
-  while (my === gen && !(await window.api.cooler.ready())) await wait(5000);
+  // cada 15 s a 2 min, ou 3 s depois de uma queda). ready() devolve o tamanho da tela de quem está conectado.
+  let screen;
+  while (my === gen && !(screen = await window.api.cooler.ready())) await wait(5000);
   if (my !== gen) return;
   let src;
   try { src = await decode(await window.api.cooler.imageData(), cfg.image); }
   catch (e) { console.warn('Watercooler: imagem não pôde ser lida:', e.message); return; }
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = SIZE;
+  const canvas = document.createElement('canvas');
+  canvas.width = screen.width || 480; canvas.height = screen.height || 480;
   const ctx = canvas.getContext('2d');
   let connected = true;
   if (src.still) {
@@ -68,21 +81,22 @@ async function restartCoolerStream() {
   } else {
     const cache = new Array(src.count); // { jpeg, dur } por quadro
     let cached = 0;
-    for (let i = 0; my === gen && connected; i = (i + 1) % src.count) {
-      const t0 = performance.now();
-      let f = cache[i];
-      if (!f) {
-        const { image } = await src.dec.decode({ frameIndex: i });
-        draw(ctx, image, cfg);
-        f = { dur: Math.max(66, (image.duration || 100000) / 1000), jpeg: null }; // duração em µs → ms, no máximo 15 por segundo
-        image.close();
-        f.jpeg = await encode(canvas);
-        if (f.jpeg && cached + f.jpeg.byteLength <= CACHE_LIMIT) { cache[i] = f; cached += f.jpeg.byteLength; }
+    try {
+      for (let i = 0; my === gen && connected; i = (i + 1) % src.count) {
+        const t0 = performance.now();
+        let f = cache[i];
+        if (!f) {
+          const { image } = await src.dec.decode({ frameIndex: i });
+          draw(ctx, image, cfg);
+          f = { dur: Math.max(66, (image.duration || 100000) / 1000), jpeg: null }; // duração em µs → ms, no máximo 15 por segundo
+          image.close();
+          f.jpeg = await encode(canvas);
+          if (f.jpeg && cached + f.jpeg.byteLength <= CACHE_LIMIT) { cache[i] = f; cached += f.jpeg.byteLength; }
+        }
+        connected = await send(f.jpeg);
+        await wait(Math.max(0, f.dur - (performance.now() - t0)));
       }
-      connected = await send(f.jpeg);
-      await wait(Math.max(0, f.dur - (performance.now() - t0)));
-    }
-    src.dec.close();
+    } finally { src.dec.close(); }
   }
   if (my === gen && !connected) restartCoolerStream(); // cooler sumiu: volta a esperar por ele
 }

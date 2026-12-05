@@ -72,22 +72,23 @@ export function renderDevices(root, opts = {}) {
       h('div', { class: 'grow' }, h('b', {}, t('devices.pluginsFailed', { n: failed.length })),
         failed.slice(0, 5).map(f => h('div', { class: 'dim', style: { wordBreak: 'break-all' } }, `${f.file.split(/[\\/]/).pop()}: ${f.error}`)))));
     if (app.engineInfo.loading) body.append(h('div', { class: 'banner info', role: 'status' }, ico('refresh', 'spin'), h('span', { class: 'grow' }, t('devices.loadingPlugins'))));
-    body.append(gpuPanel());
 
     const devs = [...app.devices.values()];
     const ram = ramCard(); // memórias ainda não ativadas: um cartão junto dos componentes internos
+    const internalExtras = [...gpuCards(), ram].filter(Boolean);
     const groups = [
-      [t('devices.groupInternal'), devs.filter(d => !d.virtual && !PERIPHERALS.has(d.descriptor?.deviceType)), ram],
+      [t('devices.groupInternal'), devs.filter(d => !d.virtual && !PERIPHERALS.has(d.descriptor?.deviceType)), internalExtras],
       [t('devices.groupPeripherals'), devs.filter(d => !d.virtual && PERIPHERALS.has(d.descriptor?.deviceType))],
       [t('devices.groupVirtual'), devs.filter(d => d.virtual)]
     ];
-    if (!devs.length && !ram) body.append(h('div', { class: 'empty' }, t('devices.none'), h('div', { class: 'dim', style: { marginTop: '8px' } }, t('devices.noneHint'))));
+    if (!devs.length && !internalExtras.length) body.append(h('div', { class: 'empty' }, t('devices.none'), h('div', { class: 'dim', style: { marginTop: '8px' } }, t('devices.noneHint'))));
     for (const [title, list, extra] of groups) {
-      if (!list.length && !extra) continue;
-      body.append(h('div', { class: 'section-title' }, `${title} (${list.length})`));
+      const extras = extra || [];
+      if (!list.length && !extras.length) continue;
+      body.append(h('div', { class: 'section-title' }, `${title} (${list.length + extras.length})`));
       const grid = h('div', { class: 'dev-grid' });
       for (const d of list) grid.append(deviceCard(d));
-      if (extra) grid.append(extra);
+      grid.append(...extras);
       body.append(grid);
     }
     root.append(page);
@@ -178,17 +179,23 @@ export function renderDevices(root, opts = {}) {
     await modal(t('devices.wledTitle'), box, [{ label: t('common.close'), primary: true }]);
   }
 
-  // placas de vídeo: o que a API oficial da NVIDIA informa (com LEDs vira dispositivo na lista; sem LEDs, só esta nota)
-  function gpuPanel() {
-    const gpus = app.gpus || [];
-    const lines = gpus.length ? gpus.map(g => g.vendor === 'amd'
+  // placas de vídeo sem LEDs controláveis viram um cartão na grade (as que têm LEDs já aparecem como dispositivo);
+  // clicar mostra o que a API oficial da NVIDIA/AMD informou
+  function gpuLine(g) {
+    return g.vendor === 'amd'
       ? (g.zones ? t('gpu.amdZones', { name: g.name, n: g.zones }) : g.known ? t('gpu.amdSilent', { name: g.name }) : t('gpu.amdNoRgb', { name: g.name }))
-      : g.zones ? t('gpu.nvidiaZones', { name: g.name, n: g.zones }) : t('gpu.nvidiaNoZones', { name: g.name })) : [t('gpu.none')];
-    return h('details', { class: 'panel', style: { marginBottom: '14px' } },
-      h('summary', { style: { cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '10px' } },
-        h('span', { class: 'ic', html: `<svg viewBox="0 0 24 24" width="18" height="18">${P.gpu}</svg>` }), t('gpu.title'),
-        h('span', { class: 'dim', style: { fontWeight: 400 } }, gpus.map(g => g.name).join(' · '))),
-      h('div', { class: 'col', style: { gap: '6px', marginTop: '10px' } }, lines.map(l => h('div', { class: 'dim' }, l)), h('div', { class: 'dim' }, t('gpu.others'))));
+      : g.zones ? t('gpu.nvidiaZones', { name: g.name, n: g.zones }) : t('gpu.nvidiaNoZones', { name: g.name });
+  }
+  function gpuCards() {
+    return (app.gpus || []).filter(g => !g.zones).map(g => {
+      const open = () => modal(g.name, h('div', { class: 'col', style: { gap: '8px', width: '480px' } },
+        h('div', {}, gpuLine(g)), h('div', { class: 'dim' }, t('gpu.others'))), [{ label: t('common.close'), primary: true }]);
+      return h('div', { class: 'card dev-card', tabindex: '0', role: 'button', 'aria-label': g.name, onclick: open,
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } },
+        h('div', { class: 'dev-icon', html: `<svg viewBox="0 0 24 24">${P.gpu}</svg>` }),
+        h('div', { class: 'row' }, h('div', { class: 'dev-name grow' }, g.name), h('span', { class: 'chip off' }, g.vendor === 'amd' && g.known ? t('gpu.chipSilent') : t('gpu.chipNoRgb'))),
+        h('div', { class: 'row dim' }, h('span', { class: 'grow' }, t('gpu.cardType'))));
+    });
   }
 
   function ledCount(d) {

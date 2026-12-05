@@ -20,13 +20,14 @@ function walkPlugins(dir, out = [], depth = 0) {
 }
 
 /** Interfaces HID no formato que os plugins recebem. */
-function enumerateHid(HID) {
-  return HID.devices().map(d => ({
-    path: d.path, vendor_id: d.vendorId, product_id: d.productId, interface: d.interface,
-    usage: d.usage, usage_page: d.usagePage, collection: 0, serial_number: d.serialNumber || '',
-    product: d.product || '', manufacturer: d.manufacturer || ''
-  }));
-}
+const toEndpoint = d => ({
+  path: d.path, vendor_id: d.vendorId, product_id: d.productId, interface: d.interface,
+  usage: d.usage, usage_page: d.usagePage, collection: 0, serial_number: d.serialNumber || '',
+  product: d.product || '', manufacturer: d.manufacturer || ''
+});
+function enumerateHid(HID) { return HID.devices().map(toEndpoint); }
+/** Igual, sem travar o motor: a lista síncrona leva ~90 ms esperando o Windows e, nesse tempo, nenhum quadro saía. */
+async function enumerateHidAsync(HID) { return (await HID.devicesAsync()).map(toEndpoint); }
 
 /** Agrupa interfaces por dispositivo físico (VID:PID:serial). */
 function groupEndpoints(endpoints) {
@@ -51,4 +52,4 @@ function chooseEndpoint(meta, eps, systemInfo) {
   return eps.find(ep => { try { return !!probe.call('Validate', ep); } catch { return false; } }) || null;
 }
 
-module.exports = { hex4, walkPlugins, enumerateHid, groupEndpoints, candidatesFor, chooseEndpoint };
+module.exports = { hex4, walkPlugins, enumerateHid, enumerateHidAsync, groupEndpoints, candidatesFor, chooseEndpoint };

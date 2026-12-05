@@ -1,11 +1,9 @@
 {
   "title": "Refrigeración Líquida",
-  "subtitle": "Una imagen o GIF animado en la pantalla de tu refrigeración líquida. Las imágenes de aquí son solo del cooler (los fondos de pantalla están en la pestaña Fondo de pantalla). Arrastra archivos aquí para añadirlos.",
+  "subtitle": "Una imagen o GIF animado en la pantalla de tu refrigeración líquida. Arrastra archivos aquí para añadirlos.",
   "preview": "Vista previa de la pantalla",
   "chosenImage": "Imagen elegida",
   "noImage": "Sin imagen",
-  "changeImage": "Cambiar imagen",
-  "pickImage": "Elegir imagen o GIF",
   "rotate": "Girar 90°",
   "fitCover": "Rellenar",
   "fitContain": "Mostrar completa",

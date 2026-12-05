@@ -41,7 +41,7 @@ function create() {
       webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false,
         preload: path.join(__dirname, 'wallpaperPreload.js') }
     });
-    w.loadFile(path.join(__dirname, 'wallpaper.html'), { query: { src: pathToFileURL(cfg.file).href, fit: cfg.fit || 'cover' } });
+    w.loadFile(path.join(__dirname, 'wallpaper.html'), { query: { src: pathToFileURL(cfg.file).href, video: cfg.video ? '1' : '', fit: cfg.fit || 'cover' } });
     w.rect = screen.dipToScreenRect(null, d.bounds); // retângulo físico do monitor (pixels reais, com a escala do Windows)
     w.paused = false;
     w.once('ready-to-show', () => {

@@ -3,7 +3,7 @@
 // desinstalar devolve para cá; "Excluir do app" (só nos trazidos pela pessoa) apaga de vez.
 // Nome e descrição de cada efeito são conteúdo da fonte (vêm como o autor escreveu); o resto da tela é traduzido.
 import { app, setEffects } from '../state.js';
-import { h, modal, prompt, toast, searchBox, confirmDialog, moreButton, icon as ico } from '../ui.js';
+import { h, modal, prompt, toast, searchBox, confirmDialog, moreButton, emptyState, icon as ico } from '../ui.js';
 import { t, categoryLabel, catalogText } from '../i18n.js';
 import * as pb from '../playback.js';
 import { mountPreview, queueThumb } from '../effectPreview.js';
@@ -115,10 +115,7 @@ export function discoverPane(body) {
     body.innerHTML = '';
     if (!loaded) { body.append(h('div', { class: 'empty' }, t('discover.loading'))); return; }
     if (!cat.items.length && !cat.sources.length) {
-      body.append(h('div', { class: 'empty' },
-        h('div', { style: { fontSize: '18px', color: 'var(--text2)', marginBottom: '8px' } }, t('discover.noSourcesTitle')),
-        t('discover.noSourcesText'),
-        h('div', { style: { marginTop: '14px' } }, h('button', { class: 'btn primary', onclick: addSource }, ico('plus'), t('discover.addSource')))));
+      body.append(emptyState(t('discover.noSourcesTitle'), t('discover.noSourcesText'), h('button', { class: 'btn primary', onclick: addSource }, ico('plus'), t('discover.addSource'))));
       return;
     }
     const failed = cat.sources.filter(s => !s.ok);

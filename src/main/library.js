@@ -9,15 +9,21 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
+const { samePath, readJson, writeJson } = require('../common/files');
 
 const VIDEO = ['.mp4', '.webm', '.mov', '.m4v'];
 const ANIMATED = ['.gif', '.webp', '.apng'];
 const STILL = ['.png', '.jpg', '.jpeg', '.bmp'];
 const EXTS = [...VIDEO, ...ANIMATED, ...STILL];
-// tipo mostrado na biblioteca (WebP/APNG podem ser parados; contam como "animada" para o filtro)
 const SCOPES = ['wallpaper', 'cooler'];
-const scopeOf = s => (SCOPES.includes(s) ? s : 'wallpaper');
+/** Prateleira válida, ou undefined (= a biblioteca inteira). */
+const scopeOf = s => (SCOPES.includes(s) ? s : undefined);
+// tipo mostrado na biblioteca (WebP/APNG podem ser parados; contam como "animada" para o filtro)
 const kindOf = ext => (VIDEO.includes(ext) ? 'video' : ANIMATED.includes(ext) ? 'animated' : 'image');
+/** O que cada prateleira aceita: a tela do watercooler não toca vídeo. */
+const accepts = (scope, ext) => EXTS.includes(ext) && !(scope === 'cooler' && VIDEO.includes(ext));
+/** Vídeo em contêiner MP4 (o que o app sabe ler e o Windows sabe reduzir para a resolução do monitor). */
+const isMp4 = ext => ['.mp4', '.mov', '.m4v'].includes(ext);
 
 function hashFile(file) {
   return new Promise((resolve, reject) => {
@@ -37,32 +43,18 @@ class Library {
   }
 
   load() {
-    if (!fs.existsSync(this.indexFile)) return [];
-    try {
-      const list = JSON.parse(fs.readFileSync(this.indexFile, 'utf8'));
-      // arquivo apagado por fora: some da lista em vez de aparecer quebrado
-      return Array.isArray(list) ? list.filter(i => fs.existsSync(this.fileOf(i))) : [];
-    } catch (e) {
-      // ilegível: guarda o original ao lado (a próxima gravação regravaria o índice vazio e a biblioteca sumiria)
-      console.error('biblioteca.json ilegível, guardado como .bad:', e.message);
-      try { fs.renameSync(this.indexFile, this.indexFile + '.bad'); } catch {}
-      return [];
-    }
+    const list = readJson(this.indexFile, []);
+    // arquivo apagado por fora: some da lista em vez de aparecer quebrado
+    return Array.isArray(list) ? list.filter(i => fs.existsSync(this.fileOf(i))) : [];
   }
-  save() {
-    const tmp = this.indexFile + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.items, null, 1));
-    fs.renameSync(tmp, this.indexFile);
-  }
+  save() { writeJson(this.indexFile, this.items, 1); }
 
   fileOf(item) { return path.join(this.dir, item.id + item.ext); }
   thumbOf(item) { return path.join(this.thumbDir, item.id + '.png'); }
   get(id) { return this.items.find(i => i.id === id) || null; }
   /** Item da biblioteca que corresponde a um caminho (de quem usa: papel de parede, cooler), ou null. */
   byPath(file) {
-    if (!file) return null;
-    const p = path.resolve(file).toLowerCase();
-    return this.items.find(i => path.resolve(this.fileOf(i)).toLowerCase() === p) || null;
+    return (file && this.items.find(i => samePath(this.fileOf(i), file))) || null;
   }
   isInside(file) { return !!file && path.resolve(file).toLowerCase().startsWith(path.resolve(this.dir).toLowerCase() + path.sep); }
 
@@ -70,7 +62,8 @@ class Library {
   list(scope) {
     return this.items.filter(i => !scope || this.inScope(i, scope)).map(i => {
       const thumb = this.thumbOf(i);
-      return { ...i, url: pathToFileURL(this.fileOf(i)).href, thumb: fs.existsSync(thumb) ? pathToFileURL(thumb).href : null };
+      // canGoTo: prateleiras que aceitam o item (a tela decide se oferece "Mover para…" sem repetir a regra)
+      return { ...i, url: pathToFileURL(this.fileOf(i)).href, thumb: fs.existsSync(thumb) ? pathToFileURL(thumb).href : null, canGoTo: SCOPES.filter(s => accepts(s, i.ext)) };
     }).sort((a, b) => b.addedAt - a.addedAt);
   }
   totalBytes(scope) { return this.items.filter(i => !scope || this.inScope(i, scope)).reduce((a, i) => a + (i.size || 0), 0); }
@@ -84,7 +77,7 @@ class Library {
   /** Põe ou tira um item de uma prateleira (sem apagar o arquivo). */
   setScope(id, scope, on) {
     const item = this.get(id);
-    if (!item || !SCOPES.includes(scope)) return false;
+    if (!item || !SCOPES.includes(scope) || (on && !accepts(scope, item.ext))) return false;
     const set = new Set(item.scopes || []);
     if (on) set.add(scope); else set.delete(scope);
     if (!set.size) return false; // sem prateleira nenhuma o item sumiria: para isso existe remove()
@@ -98,15 +91,15 @@ class Library {
    * reason: 'type' (formato não suportado) | 'missing' | 'error'.
    */
   add(files, scope) {
-    const run = this.queue.then(() => this.addNow(files, scopeOf(scope)));
+    const run = this.queue.then(() => this.addNow(files, scopeOf(scope) || 'wallpaper'));
     this.queue = run.catch(() => {});
     return run;
   }
-  async addNow(files, scope = 'wallpaper') {
+  async addNow(files, scope) {
     const out = { added: [], duplicates: [], skipped: [] };
     for (const file of files) {
       const ext = path.extname(file).toLowerCase();
-      if (!EXTS.includes(ext)) { out.skipped.push({ file, reason: 'type' }); continue; }
+      if (!accepts(scope, ext)) { out.skipped.push({ file, reason: 'type' }); continue; }
       try {
         const st = await fs.promises.stat(file);
         if (!st.isFile()) { out.skipped.push({ file, reason: 'missing' }); continue; }
@@ -155,4 +148,4 @@ class Library {
   }
 }
 
-module.exports = { Library, EXTS, VIDEO, ANIMATED, STILL, SCOPES };
+module.exports = { Library, EXTS, scopeOf, accepts, isMp4, kindOf };

@@ -43,12 +43,13 @@
   "useCooler": "Mostrar no watercooler",
   "coolerSet": "Imagem enviada para a tela do watercooler",
   "renameTitle": "Renomear",
-  "addFromPc": "Adicionar do PC",
-  "pickTitle": "Escolher da biblioteca",
-  "pickHint": "Imagens e GIFs da biblioteca do Hydraflow. Você também pode arrastar arquivos para cá.",
-  "pickEmpty": "Nenhuma imagem na biblioteca ainda. Use \"Adicionar do PC\" ou arraste arquivos para cá.",
   "moveToCooler": "Mover para o Watercooler",
   "movedToCooler": "Movido para a aba Watercooler",
   "moveToWallpaper": "Mover para o Papel de Parede",
-  "movedToWallpaper": "Movido para a aba Papel de Parede"
+  "movedToWallpaper": "Movido para a aba Papel de Parede",
+  "emptyTitle": "A biblioteca está vazia",
+  "search": "Buscar…",
+  "nothingFound": "Nada encontrado.",
+  "rename": "Renomear…",
+  "addFiles": "Adicionar à biblioteca"
 }

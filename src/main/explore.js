@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { samePath, readJson, writeJson } = require('../common/files');
 const { pathToFileURL, fileURLToPath } = require('url');
 const { parseEffect, findImage, IMAGE_EXTS } = require('./effects');
 
@@ -56,8 +57,7 @@ class Explore {
   }
   /** O arquivo instalado veio do Descobrir (de qualquer fonte)? Se não veio, desinstalar o guarda entre os recebidos. */
   tracks(file) {
-    const p = path.resolve(file).toLowerCase();
-    return Object.values(this.installed()).some(v => path.resolve(v.file).toLowerCase() === p);
+    return Object.values(this.installed()).some(v => samePath(v.file, file));
   }
   /** "Excluir do app": apaga um recebido (e a capa). */
   deleteLocal(key) {
@@ -102,25 +102,16 @@ class Explore {
     return removed;
   }
 
-  installed() {
-    if (!fs.existsSync(this.installedFile)) return {};
-    try { return JSON.parse(fs.readFileSync(this.installedFile, 'utf8')); }
-    catch (e) {
-      // ilegível: guarda o original ao lado (a próxima instalação regravaria o arquivo e o registro das outras sumiria)
-      console.error('explore-installed.json ilegível, guardado como .bad:', e.message);
-      fs.renameSync(this.installedFile, this.installedFile + '.bad');
-      return {};
-    }
-  }
+  installed() { return readJson(this.installedFile, {}); }
   /** Efeitos instalados do pacote que vem com o app: [{ file, extrasId }] (nome e descrição traduzidos em locales/extras). */
   installedExtras() {
     const prefix = `${EXTRAS_SOURCE}::`;
     return Object.entries(this.installed()).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => ({ file: v.file, extrasId: k.slice(prefix.length) }));
   }
-  saveInstalled(m) { fs.writeFileSync(this.installedFile, JSON.stringify(m, null, 1)); }
+  saveInstalled(m) { writeJson(this.installedFile, m, 1); }
   forgetFile(file) {
     const m = this.installed();
-    for (const [k, v] of Object.entries(m)) if (path.resolve(v.file).toLowerCase() === path.resolve(file).toLowerCase()) delete m[k];
+    for (const [k, v] of Object.entries(m)) if (samePath(v.file, file)) delete m[k];
     this.saveInstalled(m);
   }
 

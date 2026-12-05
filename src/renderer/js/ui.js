@@ -56,6 +56,7 @@ const ICONS = {
   grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>'
 };
 /** Ícone decorativo (aria-hidden). O texto/aria-label do controle carrega o significado. */
@@ -279,6 +280,12 @@ export function fillConsole(el, lines) {
 }
 
 /** Validador de prompt(): nome obrigatório. */
+/** Aviso de lista vazia: título, texto e um botão (opcionais). attrs: atributos extras do contêiner. */
+export function emptyState(title, text, button, attrs = {}) {
+  return h('div', { ...attrs, class: `empty ${attrs.class || ''}`.trim() },
+    title ? h('div', { class: 'empty-title' }, title) : null, text, button ? h('div', { class: 'empty-action' }, button) : null);
+}
+
 export const requiredName = v => (!v ? t('effects.needName') : null);
 
 // ---- Dica ao passar o mouse (2.1): recurso universal do app.

@@ -2,7 +2,7 @@
 // os favoritos, as playlists e o Descobrir. Desde a 1.0 mora dentro de Iluminação → Efeitos (embedded: sem o
 // título de página, logo abaixo da prévia do efeito que está tocando, com cartões em pé).
 import { app, on, set, get, effectById, fxImage, navigate, setEffects } from '../state.js';
-import { h, modal, prompt, confirmDialog, toast, contextMenu, moreButton, searchBox, requiredName, icon as ico } from '../ui.js';
+import { h, modal, prompt, confirmDialog, toast, contextMenu, moreButton, searchBox, requiredName, emptyState, icon as ico } from '../ui.js';
 import { t, fxName, fxDescription, categoryLabel } from '../i18n.js';
 import * as pb from '../playback.js';
 import { queueThumb } from '../effectPreview.js';
@@ -133,10 +133,15 @@ export function renderEffects(root, { embedded = false } = {}) {
       grid.innerHTML = '';
       for (const e of list) grid.append(effectCard(e));
       // atalho para o Descobrir: quando não há nada, ou no fim de "Todos" enquanto há poucos efeitos instalados
-      if (!list.length || (tab === 'all' && !q && !st.cat && library().length < 8)) grid.append(h('div', { class: 'empty' },
-        !list.length ? (tab === 'fav' && !q ? t('effects.noFavorites') : t('effects.nothingFound'))
-          : t('effects.moreInDiscover'),
-        h('div', { style: { marginTop: '12px' } }, h('button', { class: 'btn primary', onclick: () => { tab = 'discover'; set('ui.effectsTab', 'discover', { silent: true }); render(); } }, ico('download'), t('effects.openDiscover')))));
+      // atalho para o Descobrir: quando não há nada, ou no fim de "Todos" enquanto há poucos efeitos instalados.
+      // Mesmo formato do "A biblioteca está vazia" do Papel de Parede: título, texto e botão numa coluna de 264 px.
+      if (!list.length || (tab === 'all' && !q && !st.cat && library().length < 8)) {
+        const [title, text] = list.length ? [t('effects.moreTitle'), t('effects.moreInDiscover')]
+          : [tab === 'fav' && !q ? t('effects.noFavorites') : t('effects.nothingFound'), null];
+        grid.append(emptyState(title, text,
+          h('button', { class: 'btn primary', onclick: () => { tab = 'discover'; set('ui.effectsTab', 'discover', { silent: true }); render(); } }, ico('download'), t('effects.openDiscover')),
+          { style: { gridColumn: 'span 2', justifySelf: 'start', width: '264px', maxWidth: '100%' } }));
+      }
     }
     draw();
   }
@@ -152,9 +157,7 @@ export function renderEffects(root, { embedded = false } = {}) {
     const pls = playlists();
     if (!pls.find(p => p.id === st.pl)) st.pl = pls[0]?.id || null;
     if (!pls.length) {
-      body.append(h('div', { class: 'empty' }, h('div', { style: { fontSize: '18px', color: 'var(--text2)', marginBottom: '8px' } }, t('effects.noPlaylistsTitle')),
-        t('effects.noPlaylistsText'),
-        h('div', { style: { marginTop: '14px' } }, h('button', { class: 'btn primary', onclick: newPlaylist }, t('effects.createPlaylist')))));
+      body.append(emptyState(t('effects.noPlaylistsTitle'), t('effects.noPlaylistsText'), h('button', { class: 'btn primary', onclick: newPlaylist }, t('effects.createPlaylist'))));
       return;
     }
     const left = h('div', { class: 'panel pl-list col' }, h('h3', {}, t('effects.yourPlaylists')));

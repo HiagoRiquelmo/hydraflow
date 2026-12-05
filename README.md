@@ -24,7 +24,7 @@ Sem conta, sem nuvem e sem telemetria: tudo fica no seu PC (`%APPDATA%\Hydraflow
 
 ## Instalar
 
-1. Baixe o `Hydraflow-Setup-2.1.0.exe` em [Releases](../../releases/latest) e rode.
+1. Baixe o `Hydraflow-Setup-26.12.4.exe` em [Releases](../../releases/latest) e rode.
 2. Feche SignalRGB, iCUE, Armoury Crate, ZEUS CAST e OpenRGB antes de abrir.
 3. O executável não é assinado: se o SmartScreen avisar, clique em **Mais informações → Executar assim mesmo**.
 
@@ -36,6 +36,10 @@ Sem conta, sem nuvem e sem telemetria: tudo fica no seu PC (`%APPDATA%\Hydraflow
 - Placas de vídeo NVIDIA (API oficial) e AMD com controlador conhecido
 - Fitas WLED na rede (ESP32/ESP8266)
 - Tela do watercooler Gamdias (AURA GL360 LCD, CHIONE LCD)
+
+## Criar efeitos
+
+Cada efeito é um arquivo `.html` com um canvas. Veja o guia: [Como criar efeitos](docs/criar-efeitos.md).
 
 ## Compilar
 

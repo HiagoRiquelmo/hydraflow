@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { PluginInstance, probePlugin, nullIo } = require('../pluginHost');
-const { walkPlugins, enumerateHid, groupEndpoints, candidatesFor, chooseEndpoint } = require('../discovery');
+const { walkPlugins, enumerateHid, enumerateHidAsync, groupEndpoints, candidatesFor, chooseEndpoint } = require('../discovery');
 const { safeId } = require('../devices');
 
 let HID = null;
@@ -148,8 +148,10 @@ function create(ctx) {
     }
   }
 
-  function stop(rt, { close = false, suspending = false } = {}) {
-    if (rt.inst && rt.status === 'running') rt.inst.shutdown(suspending);
+  // rescan: só fecha e reabre. O Shutdown do plugin é o "app fechando" (ASUS grava o modo na flash da placa, Wooting
+  // reseta o teclado) e uma nova busca não pode disparar isso
+  function stop(rt, { close = false, suspending = false, rescan = false } = {}) {
+    if (rt.inst && rt.status === 'running' && !rescan) rt.inst.shutdown(suspending);
     rt.status = rt.enabled === false ? 'disabled' : 'stopped';
     if (close && rt.io) { rt.io.close(); rt.io = null; }
   }
@@ -187,9 +189,12 @@ function create(ctx) {
     return failed;
   }
 
-  function scan(force = false) {
-    let endpoints = [];
-    if (HID) { try { endpoints = enumerateHid(HID); } catch (e) { send('error', t('engine.hidListFailed', { error: e.message })); } }
+  function listHid() {
+    if (!HID) return [];
+    try { return enumerateHid(HID); } catch (e) { send('error', t('engine.hidListFailed', { error: e.message })); return []; }
+  }
+  function scan(force = false, endpoints = listHid()) {
+    down = false;
     const key = endpoints.map(e => e.path).sort().join('|') + '|v' + cfg.virtualDevices + '|' + catalog.length;
     if (!force && key === lastScanKey) return;
     lastScanKey = key;
@@ -229,6 +234,15 @@ function create(ctx) {
   }
 
   const stopAll = opts => { for (const rt of mine()) stop(rt, { close: true, ...opts }); };
+  // busca periódica (a cada 5 s) sem travar o motor; uma por vez, e nenhuma depois do desligamento
+  let polling = false, down = false;
+  function poll() {
+    if (!HID) return scan(false, []);
+    if (polling) return;
+    polling = true;
+    enumerateHidAsync(HID).then(eps => { polling = false; if (!down) scan(false, eps); },
+      e => { polling = false; send('error', t('engine.hidListFailed', { error: e.message })); });
+  }
 
   return {
     name: 'plugin',
@@ -238,8 +252,8 @@ function create(ctx) {
       if ('virtualDevices' in payload) { changed = changed || cfg.virtualDevices !== !!payload.virtualDevices; cfg.virtualDevices = !!payload.virtualDevices; }
       if (changed) scan(true);
     },
-    poll: () => scan(false),
-    rescan() { stopAll(); ctx.removeProvider('plugin'); buildCatalog(); scan(true); },
+    poll,
+    rescan() { stopAll({ rescan: true }); ctx.removeProvider('plugin'); buildCatalog(); scan(true); },
     render(now) {
       let failed = false;
       for (const rt of mine()) if (renderOne(rt, now)) failed = true;
@@ -266,10 +280,12 @@ function create(ctx) {
       rt.inst.pulse.started = Date.now();
       const chans = channel ? [channel] : [...rt.inst.state.channels.keys()];
       chans.forEach(c => rt.inst.pulse.channels.add(c));
-      setTimeout(() => { chans.forEach(c => rt.inst?.pulse.channels.delete(c)); rt.fresh = true; }, ms);
+      // uma piscada nova recomeça a contagem: o timer da anterior não pode cortar esta no meio
+      clearTimeout(rt.pulseTimer);
+      rt.pulseTimer = setTimeout(() => { rt.inst?.pulse.channels.clear(); rt.fresh = true; }, ms);
     },
     log(rt, level, msg) { if (rt.inst) { rt.inst.log(level, msg); return true; } return false; },
-    shutdown(opts) { stopAll(opts); }
+    shutdown(opts) { down = true; stopAll(opts); }
   };
 }
 

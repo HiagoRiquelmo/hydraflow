@@ -19,5 +19,6 @@
   "driverDenied": "Acceso denegado al controlador (se necesita permiso de administrador)",
   "driverOpen": "Error al abrir PawnIO (error {code})",
   "moduleRefused": "El controlador rechazó el módulo (error {code})",
-  "dimmName": "{name} · módulo {n}"
+  "dimmName": "{name} · módulo {n}",
+  "busBusy": "El bus de la memoria está ocupado por otro programa (cierra iCUE, SignalRGB u OpenRGB y haz clic en Buscar de nuevo)."
 }
